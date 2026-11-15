@@ -13,6 +13,10 @@ class TelemetryData {
   int lastLapTime = 0; // in milliseconds
   double curLapTime = 0.0; // in seconds
 
+  /// Recent laps supplied by a replay or simulation, newest first.
+  /// Live UDP packets rely on the locally recorded lap history.
+  List<({int number, int durationMs})> recentCompletedLaps = const [];
+
   // Car data
   int carId = 0;
   double throttle = 0.0;

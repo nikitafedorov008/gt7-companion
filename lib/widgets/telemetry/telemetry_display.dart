@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/telemetry/course_map.dart';
 import '../../models/telemetry/telemetry_data.dart';
 import '../../models/telemetry/track_trace.dart';
 import '../../theme/gt7_theme.dart';
@@ -12,11 +13,10 @@ import '../../services/telemetry_service.dart';
 import '../../utils/dev_flags.dart';
 import 'throttle_brake_graph.dart';
 import 'elevation_profile.dart';
-import 'g_force_ball.dart';
 import 'motion_side_cards.dart';
 import 'motion_workspace.dart';
-import 'motion_panel.dart';
 import 'track_map.dart';
+import 'telemetry_logger.dart';
 
 /// Telemetry dashboard, styled after the in-game Gran Turismo 7 instruments.
 ///
@@ -28,25 +28,84 @@ import 'track_map.dart';
 ///  * monochrome chrome, colour spent only on data meaning
 ///    (purple = best, blue = gain, red = loss/warning, cyan/yellow = A/B);
 ///  * uppercase micro-captions with wide letter spacing, tabular numerals.
-class TelemetryDisplay extends StatelessWidget {
+class TelemetryDisplay extends StatefulWidget {
+  final bool initialOverview;
   final TelemetryData? telemetry;
   final String? errorMessage;
 
   /// The route driven so far, drawn as a map at the top of the page. Optional
   /// so the display still works without a session behind it.
   final TrackTrace? trace;
+  final CourseMap? course;
 
   const TelemetryDisplay({
     super.key,
+    this.initialOverview = true,
     this.telemetry,
     this.errorMessage,
     this.trace,
+    this.course,
   });
+
+  @override
+  State<TelemetryDisplay> createState() => _TelemetryDisplayState();
+}
+
+class _TelemetryDisplayState extends State<TelemetryDisplay> {
+  late bool _overview = widget.initialOverview;
+  TelemetryData? get telemetry => widget.telemetry;
+  TrackTrace? get trace => widget.trace;
+  String? get errorMessage => widget.errorMessage;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            TextButton.icon(
+              key: const ValueKey('logger-overview'),
+              onPressed: () => setState(() => _overview = true),
+              icon: Icon(
+                _overview
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 14,
+              ),
+              label: Text(context.l10n.telemetryOverview),
+            ),
+            TextButton.icon(
+              key: const ValueKey('logger-details'),
+              onPressed: () => setState(() => _overview = false),
+              icon: Icon(
+                !_overview
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 14,
+              ),
+              label: Text(context.l10n.telemetryAllData),
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: _overview && telemetry != null
+            ? TelemetryLogger(
+                telemetry: telemetry!,
+                trace: trace,
+                course: widget.course,
+              )
+            : _details(context),
+      ),
+    ],
+  );
 
   static const double _desktopBreakpoint = 760;
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _details(BuildContext context) {
     final data = telemetry;
     if (data == null) {
       return _StatusMessage(errorMessage: errorMessage);
@@ -88,6 +147,7 @@ class TelemetryDisplay extends StatelessWidget {
                     // height through both panels for.
                     ? _TrackMapPanel(
                         trace: trace!,
+                        course: widget.course,
                         mapHeight: 320,
                         overlay: _SessionOverlay(telemetry: data),
                       )
@@ -269,9 +329,10 @@ class GaugeDial extends StatelessWidget {
               labelScale: labelScale,
               redlineStart: redlineStart,
               redlineEnd: redlineEnd,
-              scaleColor: gt7TextMuted.withValues(alpha: 0.40),
-              tickColor: gt7Text.withValues(alpha: 0.72),
-              labelColor: gt7TextMuted,
+              highlightSweep: !framed,
+              scaleColor: gt7TextMuted.withValues(alpha: framed ? 0.40 : 0.52),
+              tickColor: gt7Text.withValues(alpha: framed ? 0.72 : 0.90),
+              labelColor: framed ? gt7TextMuted : gt7Text,
               needleColor: gt7Text,
               redlineColor: gt7Warn,
               hubColor: gt7TextMuted,
@@ -324,6 +385,7 @@ class _DialPainter extends CustomPainter {
     required this.labelScale,
     required this.redlineStart,
     required this.redlineEnd,
+    required this.highlightSweep,
     required this.scaleColor,
     required this.tickColor,
     required this.labelColor,
@@ -339,6 +401,7 @@ class _DialPainter extends CustomPainter {
   final double labelScale;
   final double? redlineStart;
   final double? redlineEnd;
+  final bool highlightSweep;
   final Color scaleColor;
   final Color tickColor;
   final Color labelColor;
@@ -358,6 +421,7 @@ class _DialPainter extends CustomPainter {
     if (radius <= 24) return;
 
     final scaleRect = Rect.fromCircle(center: center, radius: radius);
+    final valueRatio = (value / maxValue).clamp(0.0, 1.0);
 
     // Base scale.
     canvas.drawArc(
@@ -368,8 +432,21 @@ class _DialPainter extends CustomPainter {
       Paint()
         ..color = scaleColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
+        ..strokeWidth = 2.4,
     );
+
+    if (highlightSweep && valueRatio > 0) {
+      canvas.drawArc(
+        scaleRect,
+        _startAngle,
+        _sweepAngle * valueRatio,
+        false,
+        Paint()
+          ..color = needleColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5.0,
+      );
+    }
 
     // Redline band, drawn on the scale itself.
     final redStart = redlineStart;
@@ -385,7 +462,7 @@ class _DialPainter extends CustomPainter {
         Paint()
           ..color = redlineColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 4.0
+          ..strokeWidth = highlightSweep ? 5.0 : 4.0
           ..strokeCap = StrokeCap.butt,
       );
     }
@@ -436,7 +513,6 @@ class _DialPainter extends CustomPainter {
     }
 
     // Needle: from just outside the value readout to the scale.
-    final valueRatio = (value / maxValue).clamp(0.0, 1.0);
     final needleAngle = _startAngle + _sweepAngle * valueRatio;
     final needleDirection = Offset(
       math.cos(needleAngle),
@@ -466,6 +542,7 @@ class _DialPainter extends CustomPainter {
         old.maxValue != maxValue ||
         old.redlineStart != redlineStart ||
         old.redlineEnd != redlineEnd ||
+        old.highlightSweep != highlightSweep ||
         old.labelScale != labelScale ||
         old.majorStep != majorStep ||
         old.minorPerMajor != minorPerMajor;
@@ -812,11 +889,13 @@ class _TimingRow extends StatelessWidget {
 class _TrackMapPanel extends StatefulWidget {
   const _TrackMapPanel({
     required this.trace,
+    this.course,
     this.mapHeight = 260,
     this.overlay,
   });
 
   final TrackTrace trace;
+  final CourseMap? course;
 
   /// Drawn over the map's own drawing box - the session's numbers, in the corner
   /// the way a racing HUD puts them. They were a row of cards under the dials,
@@ -879,6 +958,15 @@ class _TrackMapPanelState extends State<_TrackMapPanel> {
     final speed = range == null
         ? null
         : '${range.$1.round()} – ${range.$2.round()} km/h';
+    final course = widget.course;
+    final courseName = course == null
+        ? null
+        : Text(
+            course.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: gt7Caption(color: gt7TextMuted, size: 10),
+          );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -906,7 +994,9 @@ class _TrackMapPanelState extends State<_TrackMapPanel> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(child: _TrackCaption(match: _match)),
+                      Expanded(
+                        child: courseName ?? _TrackCaption(match: _match),
+                      ),
                       if (speed != null) ...[
                         const SizedBox(width: 12),
                         Text(
@@ -936,6 +1026,7 @@ class _TrackMapPanelState extends State<_TrackMapPanel> {
                         ),
                       ),
 
+                      if (courseName != null) courseName,
                       if (speed != null) ...[
                         Text(
                           context.tr(speed),
@@ -958,6 +1049,7 @@ class _TrackMapPanelState extends State<_TrackMapPanel> {
                 Positioned.fill(
                   child: TrackMap(
                     trace: trace,
+                    course: course,
                     headingUp: _headingUp,
                     // The navigator view is the one that is tipped away from the
                     // camera, like a mini map in a game; the whole-circuit plan
@@ -1115,7 +1207,7 @@ class _TrackCaption extends StatelessWidget {
         Text(
           context.tr(
             match.ambiguousWith == null
-                ? 'MATCHED FROM THE LAP · ${length} km · ${track.corners} CORNERS '
+                ? 'MATCHED FROM THE LAP · $length km · ${track.corners} CORNERS '
                       '· $percent%'
                 : 'ALSO FITS ${match.ambiguousWith!.name.toUpperCase()} — '
                       'TOO CLOSE TO CALL',

@@ -14,9 +14,10 @@ import '../../theme/gt7_theme.dart';
 /// (see `tools/fetch_gt7_cars.py`). The plate hides itself until the catalogue
 /// is in memory and the packet actually reports a car.
 class CarPlate extends StatelessWidget {
-  const CarPlate({super.key, required this.telemetry});
+  const CarPlate({super.key, required this.telemetry, this.logger = false});
 
   final TelemetryData telemetry;
+  final bool logger;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +41,24 @@ class CarPlate extends StatelessWidget {
           context.tr('CAR ID ${telemetry.carId} IS NOT IN THE CATALOGUE'),
           style: gt7Caption(color: gt7TextMuted, size: 8),
         ),
+      );
+    }
+
+    if (logger) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _CarPhoto(catalog: catalog, carId: telemetry.carId),
+          Text(
+            context.tr(car.shortName.isEmpty ? car.name : car.shortName),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(color: gt7Text),
+          ),
+        ],
       );
     }
 

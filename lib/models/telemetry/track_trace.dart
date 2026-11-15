@@ -129,6 +129,30 @@ class TrackTrace {
   /// Length of the last completed lap, measured along the driven line.
   double get lastLapDistance => _lastLapDistance;
 
+  /// Up to three timed laps in the current run, newest first.
+  ///
+  /// A forward jump can report the last lap of the gap, but has no timing
+  /// for the other laps. A reset or menu boundary ends the history.
+  Iterable<({int number, int durationMs})> recentCompletedLaps(
+    int currentLap,
+  ) sync* {
+    if (currentLap <= 1 || currentLap >= 0xFFFF || _samples.isEmpty) return;
+    final recordedLap = _samples.last.lap;
+    if (recordedLap > currentLap) return;
+
+    var shown = 0;
+    for (var i = _lapStartIndex.length - 1; i >= 0 && shown < 3; i--) {
+      final boundary = _lapStartIndex[i];
+      final previous = _samples[boundary - 1].lap;
+      final next = _samples[boundary].lap;
+      if (previous < 1 || next <= previous || next >= 0xFFFF) break;
+      final duration = _lapDurationMs[i];
+      if (duration <= 0 || duration > 60 * 60 * 1000) continue;
+      yield (number: next - 1, durationMs: duration);
+      shown++;
+    }
+  }
+
   /// The fastest completed lap in this trace, as an index into the lap list
   /// (0 = the first lap that was closed). Null until a lap has a time.
   int? get bestLap {

@@ -113,7 +113,11 @@ void main() {
           home: Scaffold(
             body: hud
                 ? Gt7Hud(telemetry: telemetry(), trace: route())
-                : TelemetryDisplay(telemetry: telemetry(), trace: route()),
+                : TelemetryDisplay(
+                    telemetry: telemetry(),
+                    trace: route(),
+                    initialOverview: false,
+                  ),
           ),
         ),
       ),

@@ -61,7 +61,8 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     final telemetry = widget.telemetry;
     // The route is recorded from the packet stream, so both presentations can
     // draw it: the HUD as its TRACK MAP page, the data view as a panel.
-    final trace = context.watch<TrackTraceRepository>().trace;
+    final track = context.watch<TrackTraceRepository>();
+    final trace = track.trace;
 
     return CallbackShortcuts(
       bindings: {
@@ -100,6 +101,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
                                   key: const ValueKey('data'),
                                   telemetry: telemetry,
                                   trace: trace,
+                                  course: track.course,
                                 ),
                         ),
                 ),
@@ -122,54 +124,79 @@ class _ViewBar extends StatelessWidget {
   final int? topSpeed;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-      child: Row(
-        children: [
-          Text(
-            context.tr('TELEMETRY'),
-            style: gt7Caption(
-              color: gt7Text,
-              size: 12,
-              letterSpacing: 2.2,
-              weight: FontWeight.w700,
-            ),
-          ),
-          if (topSpeed != null && topSpeed! > 0) ...[
-            const SizedBox(width: 14),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final heading = Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
             Text(
-              context.tr('TOP SPEED EST. $topSpeed KM/H'),
+              context.tr('TELEMETRY'),
               style: gt7Caption(
-                color: gt7TextMuted.withValues(alpha: 0.7),
+                color: gt7Text,
+                size: 12,
+                letterSpacing: 2.2,
+                weight: FontWeight.w700,
+              ),
+            ),
+            if (topSpeed != null && topSpeed! > 0)
+              Text(
+                context.tr('TOP SPEED EST. $topSpeed KM/H'),
+                style: gt7Caption(
+                  color: gt7TextMuted.withValues(alpha: .7),
+                  size: 9,
+                ),
+              ),
+          ],
+        );
+        final controls = Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _ViewButton(
+              label: 'HUD',
+              selected: view == TelemetryView.hud,
+              onTap: () => onChanged(TelemetryView.hud),
+            ),
+            _ViewButton(
+              label: 'DATA',
+              selected: view == TelemetryView.data,
+              onTap: () => onChanged(TelemetryView.data),
+            ),
+            Text(
+              context.tr('H'),
+              style: gt7Caption(
+                color: gt7TextMuted.withValues(alpha: .5),
                 size: 9,
               ),
             ),
           ],
-          const Spacer(),
-          _ViewButton(
-            label: 'HUD',
-            selected: view == TelemetryView.hud,
-            onTap: () => onChanged(TelemetryView.hud),
-          ),
-          const SizedBox(width: 6),
-          _ViewButton(
-            label: 'DATA',
-            selected: view == TelemetryView.data,
-            onTap: () => onChanged(TelemetryView.data),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            context.tr('H'),
-            style: gt7Caption(
-              color: gt7TextMuted.withValues(alpha: 0.5),
-              size: 9,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        );
+        if (bounds.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
+            700) {
+          return Row(
+            children: [
+              Expanded(child: heading),
+              const SizedBox(width: 12),
+              controls,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerRight, child: controls),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class _ViewButton extends StatelessWidget {

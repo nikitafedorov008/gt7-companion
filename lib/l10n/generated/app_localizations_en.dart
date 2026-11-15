@@ -1104,6 +1104,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiWaitingForInputData => 'WAITING FOR INPUT DATA';
 
   @override
+  String get hudAutoDriveBrakes => 'Auto-Drive: Brakes';
+
+  @override
+  String get hudAutoDriveSteering => 'Auto-Drive: Steering';
+
+  @override
+  String get hudCountersteeringAssist => 'Countersteering Assistance';
+
+  @override
+  String get hudSharedSurfaceHint =>
+      'Share of wheels on the most common surface';
+
+  @override
   String get uiSteering => 'STEERING';
 
   @override
@@ -2012,4 +2025,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dealerChartSource =>
       'Source: GT7Info · Pinch or use + / − to zoom.';
+
+  @override
+  String get telemetryOverview => 'Overview';
+
+  @override
+  String get telemetryAllData => 'All data';
+
+  @override
+  String get telemetryLiveSession => 'Live session';
+
+  @override
+  String get telemetryTrajectory => 'Session trajectory';
+
+  @override
+  String get telemetrySignals => 'Speed / throttle / brake';
+
+  @override
+  String get telemetrySpeed => 'SPEED';
+
+  @override
+  String get telemetrySpeedGap => 'Speed and Gap';
+
+  @override
+  String get telemetryLapGap => 'Gap (s)';
 }

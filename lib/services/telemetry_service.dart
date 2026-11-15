@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../services/udp_service.dart';
 import '../utils/crypto_utils.dart';
 import '../models/telemetry/telemetry_data.dart';
+import '../models/telemetry/course_map.dart';
 
 class TelemetryService extends ChangeNotifier {
   final UdpService _udpService;
@@ -19,7 +20,16 @@ class TelemetryService extends ChangeNotifier {
   int _packetCount = 0;
   int _demoPacketId = 0;
   int _prevLap = -1;
-  int _demoLap = 1;
+  static const _demoOpeningLaps = [
+    (number: 3, durationMs: 90742),
+    (number: 2, durationMs: 88600),
+    (number: 1, durationMs: 92351),
+  ];
+  static const _demoOpeningLap = 4;
+  static const _demoTotalLaps = 6;
+  int _demoLap = _demoOpeningLap;
+  var _demoRecentLaps = _demoOpeningLaps;
+  late int _demoBestLapTime;
   double _demoSpeed = 0.0;
   double _demoRPM = 1000.0;
   double _demoThrottle = 0.0;
@@ -113,7 +123,8 @@ class TelemetryService extends ChangeNotifier {
   }
 
   /// The fictional circuit the demo drives around.
-  static final _DemoCircuit _demoCircuit = _DemoCircuit();
+  static final _DemoCircuit _defaultDemoCircuit = _DemoCircuit();
+  _DemoCircuit _demoCircuit = _defaultDemoCircuit;
 
   Future<void> connectToGT7(String ipAddress) async {
     final generation = ++_connectionGeneration;
@@ -239,15 +250,30 @@ class TelemetryService extends ChangeNotifier {
     _errorMessage = null;
     await disconnect();
 
+    // Optional demo for exercising track recognition with public coordinates.
+    const courseId = String.fromEnvironment('GT7_DEMO_COURSE');
+    if (courseId.isNotEmpty) {
+      final generation = _connectionGeneration;
+      try {
+        final course = (await CourseMapCatalog.load()).courses[courseId];
+        if (_disposed || generation != _connectionGeneration) return;
+        if (course?.hasContinuousLoop == true) {
+          _demoCircuit = _DemoCircuit(points: course!.points);
+        }
+      } catch (error) {
+        debugPrint('Could not load demo course: $error');
+      }
+      if (_disposed || generation != _connectionGeneration) return;
+    }
+
     _isDemo = true;
     _isConnected = true;
     _demoPacketId = 1;
-    _demoLap = 1;
+    _resetDemoLaps();
     _demoSpeed = 40.0;
     _demoRPM = 1500.0;
     _demoThrottle = 0.35;
     _demoGear = 1;
-    _demoLapTime = 0.0;
     _demoPosX = 0.0;
     _demoPosY = 0.0;
     _demoPosZ = 0.0;
@@ -265,6 +291,15 @@ class TelemetryService extends ChangeNotifier {
   }
 
   static const double _demoStep = 0.1; // seconds between demo packets
+
+  void _resetDemoLaps() {
+    _demoLap = _demoOpeningLap;
+    _demoLapTime = 0.0;
+    _demoRecentLaps = _demoOpeningLaps;
+    _demoBestLapTime = _demoOpeningLaps
+        .map((lap) => lap.durationMs)
+        .reduce(min);
+  }
 
   void _updateDemoTelemetry(Timer timer) {
     _demoPacketId++;
@@ -292,19 +327,34 @@ class TelemetryService extends ChangeNotifier {
     _demoDistance += (_demoSpeed / 3.6) * _demoStep;
     // The lap counter follows the distance on the circuit, so laps, lap times
     // and the map's lap markers all agree.
-    // The demo runs a three lap race, so it wraps where a real one would end.
-    final lap = (_demoDistance / _demoCircuit.length).floor() % 3 + 1;
+    // Loop back to the prepared race state after the final lap.
+    const liveLapCount = _demoTotalLaps - _demoOpeningLap + 1;
+    final lap =
+        _demoOpeningLap +
+        (_demoDistance / _demoCircuit.length).floor() % liveLapCount;
     if (lap != _demoLap) {
-      _demoLap = lap;
-      _demoLapTime = 0.0;
+      if (lap == _demoOpeningLap) {
+        _resetDemoLaps();
+      } else {
+        final duration = ((_demoLapTime + _demoStep) * 1000).round();
+        _demoRecentLaps = List.unmodifiable([
+          (number: _demoLap, durationMs: duration),
+          ..._demoRecentLaps.take(2),
+        ]);
+        _demoBestLapTime = min(_demoBestLapTime, duration);
+        _demoLap = lap;
+        _demoLapTime = 0.0;
+      }
     } else {
       _demoLapTime += _demoStep;
     }
     final position = _demoCircuit.positionAt(_demoDistance);
-    // A driver never puts the car in exactly the same place twice: a small
-    // per-lap offset along the track's normal makes the ghost lap a visibly
-    // different line, the way it is in a real session.
-    final lateral = sin(_demoLap * 2.3) * 10.0;
+    // Vary the driving line between laps, tapering the offset and its slope
+    // to zero on both sides of the start line so it crosses continuously.
+    final lapFraction =
+        (_demoDistance % _demoCircuit.length) / _demoCircuit.length;
+    final taper = sin(pi * lapFraction);
+    final lateral = sin(_demoLap * 2.3) * 10.0 * taper * taper;
     final lineHeading = _demoCircuit.headingAt(_demoDistance);
     _demoPosX = position.dx - sin(lineHeading) * lateral;
     _demoPosZ = position.dy + cos(lineHeading) * lateral;
@@ -322,11 +372,12 @@ class TelemetryService extends ChangeNotifier {
     telemetry.packetId = _demoPacketId;
     telemetry.timeOfDay = DateTime.now().millisecondsSinceEpoch;
     telemetry.currentLap = _demoLap;
-    telemetry.totalLaps = 3;
+    telemetry.totalLaps = _demoTotalLaps;
     telemetry.currentPos = 1;
     telemetry.totalPositions = 20;
-    telemetry.bestLapTime = 88600;
-    telemetry.lastLapTime = 92351;
+    telemetry.bestLapTime = _demoBestLapTime;
+    telemetry.lastLapTime = _demoRecentLaps.first.durationMs;
+    telemetry.recentCompletedLaps = _demoRecentLaps;
     telemetry.curLapTime = _demoLapTime;
     telemetry.carId = 1027; // DMC DeLorean S2 '04 - a car the catalogue knows
     // Percent, like the packet (u8 / 2.55), not a 0..1 fraction.
@@ -539,7 +590,8 @@ class TelemetryService extends ChangeNotifier {
 /// This is a stand-in for the coordinates GT7 sends - the real packet carries
 /// its own position every frame, and nothing here is used then.
 class _DemoCircuit {
-  _DemoCircuit() {
+  _DemoCircuit({List<Offset>? points}) {
+    if (points != null) _points.addAll(points);
     _build();
   }
 
@@ -659,14 +711,16 @@ class _DemoCircuit {
 
   void _build() {
     // Catmull-Rom through the control points, sampled every ~4 metres.
-    for (var i = 0; i < _control.length; i++) {
-      final p0 = _control[(i - 1 + _control.length) % _control.length];
-      final p1 = _control[i];
-      final p2 = _control[(i + 1) % _control.length];
-      final p3 = _control[(i + 2) % _control.length];
-      for (var step = 0; step < 12; step++) {
-        final t = step / 12;
-        _points.add(_catmullRom(p0, p1, p2, p3, t));
+    if (_points.isEmpty) {
+      for (var i = 0; i < _control.length; i++) {
+        final p0 = _control[(i - 1 + _control.length) % _control.length];
+        final p1 = _control[i];
+        final p2 = _control[(i + 1) % _control.length];
+        final p3 = _control[(i + 2) % _control.length];
+        for (var step = 0; step < 12; step++) {
+          final t = step / 12;
+          _points.add(_catmullRom(p0, p1, p2, p3, t));
+        }
       }
     }
 

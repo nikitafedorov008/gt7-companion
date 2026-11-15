@@ -53,3 +53,18 @@ String gt7SurfaceAt(String surfaceTypes, int wheel) {
   if (wheel < 0 || wheel >= surfaceTypes.length) return '';
   return surfaceTypes[wheel];
 }
+
+/// Wheel count for the most common reported surface. Ties have the same count.
+/// Returns null when any of the four wheel readings is missing or unknown.
+int? gt7SharedSurfaceWheelCount(String surfaceTypes) {
+  if (surfaceTypes.length != gt7WheelNames.length) return null;
+
+  final counts = <String, int>{};
+  var largest = 0;
+  for (final code in surfaceTypes.split('')) {
+    if (gt7SurfaceLabel(code) == '—') return null;
+    final count = counts.update(code, (count) => count + 1, ifAbsent: () => 1);
+    if (count > largest) largest = count;
+  }
+  return largest;
+}

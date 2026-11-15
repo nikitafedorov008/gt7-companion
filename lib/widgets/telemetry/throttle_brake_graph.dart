@@ -40,10 +40,12 @@ class _ThrottleBrakeGraphState extends State<ThrottleBrakeGraph> {
   @override
   void initState() {
     super.initState();
-    // Initialize the BLoC when widget is created
-    context.read<ThrottleBrakeGraphBloc>().add(
-      const ThrottleBrakeGraphEvent.initialize(),
-    );
+    // The same BLoC survives HUD/Data and MFD switches. Remounting the graph
+    // must reuse its history and poller rather than start another timer.
+    final bloc = context.read<ThrottleBrakeGraphBloc>();
+    if (bloc.state.maybeWhen(initial: () => true, orElse: () => false)) {
+      bloc.add(const ThrottleBrakeGraphEvent.initialize());
+    }
   }
 
   @override
@@ -167,22 +169,33 @@ class _LiveReadout extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: 96,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _entry(context, 'THROTTLE', throttle, throttleColor),
-          const SizedBox(height: 12),
-          _entry(context, 'BRAKE', brake, brakeColor),
-          // Four entries have to fit the column the graph leaves them, so the
-          // clutch pair is tighter than the pedal pair.
-          if (showClutch) ...[
-            const SizedBox(height: 10),
-            _entry(context, 'CLUTCH', clutch, clutchColor, size: 17),
-            const SizedBox(height: 8),
-            _entry(context, 'ENGAGED', clutchEngaged, engagedColor, size: 17),
-          ],
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 96,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _entry(context, 'THROTTLE', throttle, throttleColor),
+              const SizedBox(height: 12),
+              _entry(context, 'BRAKE', brake, brakeColor),
+              if (showClutch) ...[
+                const SizedBox(height: 10),
+                _entry(context, 'CLUTCH', clutch, clutchColor, size: 17),
+                const SizedBox(height: 8),
+                _entry(
+                  context,
+                  'ENGAGED',
+                  clutchEngaged,
+                  engagedColor,
+                  size: 17,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

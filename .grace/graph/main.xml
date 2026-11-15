@@ -27,8 +27,11 @@
     </M-MODEL-TRACK-TRACE>
 
     <M-WIDGET-TELEMETRY>
-      <Summary>(UI_COMPONENT) Telemetry presentation: HUD layout, gauges, tyre panel, throttle/brake graph, motion workspace, 3D car and track map; compact GT7 home strip with current-car manufacturer logo, labelled packet-freshness status, More actions and shared auto-connection preference.</Summary>
+      <Summary>(UI_COMPONENT) Telemetry presentation: responsive full-workspace GT7 cockpit with vector digits and MFD, live Data Logger with a bounded speed and gap chart, speed/RPM scatter and incremental route maps, and a motion/axes workspace in the detailed metrics; compact GT7 home strip with current-car manufacturer logo, labelled packet-freshness status, More actions and shared auto-connection preference.</Summary>
       <Path>lib/widgets/telemetry/telemetry_screen.dart</Path>
+      <Path>lib/widgets/telemetry/gt7_hud.dart</Path>
+      <Path>lib/widgets/telemetry/gt7_digits.dart</Path>
+      <Path>lib/widgets/telemetry/telemetry_logger.dart</Path>
       <M-MODEL-TELEMETRY />
     </M-WIDGET-TELEMETRY>
 

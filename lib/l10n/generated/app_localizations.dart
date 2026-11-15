@@ -2210,6 +2210,30 @@ abstract class AppLocalizations {
   /// **'WAITING FOR INPUT DATA'**
   String get uiWaitingForInputData;
 
+  /// No description provided for @hudAutoDriveBrakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Drive: Brakes'**
+  String get hudAutoDriveBrakes;
+
+  /// No description provided for @hudAutoDriveSteering.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Drive: Steering'**
+  String get hudAutoDriveSteering;
+
+  /// No description provided for @hudCountersteeringAssist.
+  ///
+  /// In en, this message translates to:
+  /// **'Countersteering Assistance'**
+  String get hudCountersteeringAssist;
+
+  /// No description provided for @hudSharedSurfaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of wheels on the most common surface'**
+  String get hudSharedSurfaceHint;
+
   /// No description provided for @uiSteering.
   ///
   /// In en, this message translates to:
@@ -3799,6 +3823,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Source: GT7Info · Pinch or use + / − to zoom.'**
   String get dealerChartSource;
+
+  /// No description provided for @telemetryOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get telemetryOverview;
+
+  /// No description provided for @telemetryAllData.
+  ///
+  /// In en, this message translates to:
+  /// **'All data'**
+  String get telemetryAllData;
+
+  /// No description provided for @telemetryLiveSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Live session'**
+  String get telemetryLiveSession;
+
+  /// No description provided for @telemetryTrajectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Session trajectory'**
+  String get telemetryTrajectory;
+
+  /// No description provided for @telemetrySignals.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed / throttle / brake'**
+  String get telemetrySignals;
+
+  /// No description provided for @telemetrySpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'SPEED'**
+  String get telemetrySpeed;
+
+  /// No description provided for @telemetrySpeedGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and Gap'**
+  String get telemetrySpeedGap;
+
+  /// No description provided for @telemetryLapGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap (s)'**
+  String get telemetryLapGap;
 }
 
 class _AppLocalizationsDelegate

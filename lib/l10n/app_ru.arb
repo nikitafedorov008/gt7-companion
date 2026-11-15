@@ -352,6 +352,10 @@
   "uiPreAidInput": "ВХОД ДО АССИСТЕНТОВ",
   "uiAids": "АССИСТЕНТЫ",
   "uiWaitingForInputData": "ОЖИДАНИЕ ВХОДНЫХ ДАННЫХ",
+  "hudAutoDriveBrakes": "Автовождение: торможение",
+  "hudAutoDriveSteering": "Автовождение: рулевое управление",
+  "hudCountersteeringAssist": "Помощь при контррулении",
+  "hudSharedSurfaceHint": "Доля колёс на самом распространённом покрытии",
   "uiSteering": "РУЛЕВОЕ УПРАВЛЕНИЕ",
   "uiMotion": "ДВИЖЕНИЕ",
   "uiDriftAngle": "УГОЛ ЗАНОСА",
@@ -775,5 +779,13 @@
   "dealerChartZoomIn": "Увеличить",
   "dealerChartZoomOut": "Уменьшить",
   "dealerChartReset": "Вместить график",
-  "dealerChartSource": "Источник: GT7Info · Увеличивайте жестом или кнопками + / −."
+  "dealerChartSource": "Источник: GT7Info · Увеличивайте жестом или кнопками + / −.",
+  "telemetryOverview": "Обзор",
+  "telemetryAllData": "Все данные",
+  "telemetryLiveSession": "Текущий сеанс",
+  "telemetryTrajectory": "Траектория сеанса",
+  "telemetrySignals": "Скорость / газ / тормоз",
+  "telemetrySpeed": "СКОРОСТЬ",
+  "telemetrySpeedGap": "Скорость и отставание",
+  "telemetryLapGap": "Отставание (с)"
 }

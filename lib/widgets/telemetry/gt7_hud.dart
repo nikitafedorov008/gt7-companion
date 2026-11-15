@@ -8,15 +8,16 @@ import 'package:provider/provider.dart';
 
 import '../../models/telemetry/telemetry_data.dart';
 import '../../models/telemetry/track_trace.dart';
+import '../../repositories/track_repository.dart';
 import '../../services/telemetry_service.dart';
 import 'car_plate.dart';
+import 'gt7_digits.dart';
 import 'elevation_profile.dart';
-import 'g_force_ball.dart';
+import 'hud_course_map.dart';
 import 'motion_panel.dart';
-import 'track_map.dart';
+import 'surface_codes.dart';
 import '../../theme/gt7_theme.dart';
-import 'telemetry_display.dart'
-    show GaugeDial, gt7Count, gt7Distance, gt7Gear, gt7LapTime;
+import 'telemetry_display.dart' show GaugeDial, gt7Count, gt7Gear, gt7LapTime;
 import 'throttle_brake_graph.dart';
 
 /// A replica of Gran Turismo 7's in-race HUD.
@@ -33,11 +34,12 @@ import 'throttle_brake_graph.dart';
 ///  * fuel as an E-F arc inside the speedometer, with the odometer (15);
 ///  * position, lap, lap list with the fastest lap picked out in purple and the
 ///    signed gap to the best lap in blue/red (1 / 2 / 5 / 7 / 12);
-///  * a shift lamp that lights before the limiter (13).
+///  * a rev strip that changes colour at the shift warning (13);
+///  * assist pictograms, with ABS and TCS intervention inferred when available.
 ///
 /// Not drawn, because GT7's UDP feed does not carry it: opponents (so no
 /// proximity radar, no blindside arcs, no GPS with rivals), tyre wear and
-/// compound, track map, driving-assist states.
+/// compound, track map with rivals, and the remaining assist states.
 class Gt7Hud extends StatelessWidget {
   const Gt7Hud({
     super.key,
@@ -59,90 +61,257 @@ class Gt7Hud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width > 1080;
-
+    final liveTrace = trace;
+    final course = context.watch<TrackTraceRepository?>()?.course;
     return LayoutBuilder(
-      builder: (context, constraints) {
-        // The game sizes its cluster in fractions of the frame, not in fixed
-        // pixels: the instrument cluster spans about 46% of the screen width,
-        // each dial is about 12% of it, and the cluster sits ~7% above the
-        // bottom edge. Reproduce that by laying the HUD out at a design width
-        // and scaling the whole thing uniformly.
-        final targetWidth = (constraints.maxWidth * _clusterWidthFraction)
-            .clamp(520.0, _designWidth);
-        final bottomMargin =
-            constraints.maxHeight * _clusterBottomMarginFraction;
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: math.max(
-                constraints.maxHeight - (30 + bottomMargin),
-                0,
+      builder: (context, bounds) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final wide = bounds.maxWidth >= 1000 && bounds.maxWidth / scale >= 800;
+        final content = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _TimingHeader(telemetry: telemetry, trace: trace),
+            if (liveTrace != null && liveTrace.hasRoute)
+              Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: wide ? 252 : 174,
+                  height: wide && bounds.maxHeight >= 690 ? 130 : 88,
+                  child: HudCourseMap(trace: liveTrace, course: course),
+                ),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _TimingHeader(telemetry: telemetry, trace: trace),
-                Center(
-                  child: SizedBox(
-                    width: targetWidth,
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      child: SizedBox(
-                        width:
-                            _designWidth *
-                            MediaQuery.textScalerOf(context).scale(1),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: CarPlate(telemetry: telemetry),
-                            ),
-                            const SizedBox(height: 12),
-                            if (wide)
-                              _Cluster(telemetry: telemetry)
-                            else
-                              _ClusterStacked(telemetry: telemetry),
-                            const SizedBox(height: 14),
-                            _MfdPanel(
-                              telemetry: telemetry,
-                              trace: trace,
-                              page: mfdPage,
-                              onPage: onMfdPage,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+            const SizedBox(height: 12),
+            if (wide)
+              Expanded(
+                child: _FullCockpit(
+                  telemetry: telemetry,
+                  trace: trace,
+                  page: mfdPage,
+                  onPage: onMfdPage,
+                ),
+              )
+            else ...[
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _CentreBlock(
+                    key: const ValueKey('hud-digital'),
+                    telemetry: telemetry,
                   ),
                 ),
-              ],
-            ),
-          ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: math.min(280, bounds.maxWidth * .55),
+                child: Row(
+                  children: [
+                    Expanded(child: _HudDial(telemetry: telemetry)),
+                    Expanded(child: _HudDial(telemetry: telemetry, rpm: true)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _MfdWithPedals(
+                    telemetry: telemetry,
+                    trace: trace,
+                    page: mfdPage,
+                    onPage: onMfdPage,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 12,
+                children: [
+                  _TyreWidget(telemetry: telemetry),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _EngineReadouts(
+                      telemetry: telemetry,
+                      twoColumns: true,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         );
+        // Short/portrait windows reflow and scroll; never shrink the entire HUD.
+        if (!wide || bounds.maxHeight < 540 * scale) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(height: wide ? 620 * scale : null, child: content),
+          );
+        }
+        return Padding(padding: const EdgeInsets.all(16), child: content);
       },
     );
   }
 }
 
-/// The intrinsic width of the cluster row (tyres + dial + block + dial +
-/// status, with the gaps between them). The whole HUD is laid out at this
-/// width and then scaled uniformly, so the game's proportions survive any
-/// window size.
-const double _designWidth = 1410;
+class _FullCockpit extends StatelessWidget {
+  const _FullCockpit({
+    required this.telemetry,
+    required this.page,
+    this.trace,
+    this.onPage,
+  });
+  final TelemetryData telemetry;
+  final TrackTrace? trace;
+  final int page;
+  final ValueChanged<int>? onPage;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => Row(
+      children: [
+        Expanded(
+          flex: 14,
+          child: FittedBox(child: _TyreWidget(telemetry: telemetry)),
+        ),
+        Expanded(flex: 25, child: _HudDial(telemetry: telemetry)),
+        Expanded(
+          flex: 40,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: double.infinity,
+                  maxHeight: bounds.maxHeight * .3,
+                ),
+                child: FittedBox(
+                  child: _CentreBlock(
+                    key: const ValueKey('hud-digital'),
+                    telemetry: telemetry,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: bounds.maxHeight * .7 - 10,
+                ),
+                child: FittedBox(
+                  child: _MfdWithPedals(
+                    telemetry: telemetry,
+                    trace: trace,
+                    page: page,
+                    onPage: onPage,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(flex: 25, child: _HudDial(telemetry: telemetry, rpm: true)),
+        Expanded(
+          flex: 14,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: _EngineReadouts(telemetry: telemetry),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
-/// Share of the frame width the cluster band occupies. Tuned so the two dials
-/// and the centre panel land on the game's own fractions of the frame: dial
-/// ~11.5% of the width, panel ~16% (measured off the in-game cluster).
-const double _clusterWidthFraction = 0.55;
+class _HudDial extends StatelessWidget {
+  const _HudDial({required this.telemetry, this.rpm = false});
+  final TelemetryData telemetry;
+  final bool rpm;
+  @override
+  Widget build(BuildContext context) {
+    final t = telemetry;
+    final limiter = t.rpmLimiter > 0 ? t.rpmLimiter.toDouble() : 9000.0;
+    return Center(
+      child: FittedBox(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              key: ValueKey(rpm ? 'hud-rpm' : 'hud-speed'),
+              dimension: 330,
+              child: GaugeDial(
+                value: rpm ? t.rpm : t.speed,
+                maxValue: rpm ? math.max(limiter, 1000) : 320,
+                majorStep: rpm ? 1000 : 40,
+                minorPerMajor: 4,
+                labelScale: rpm ? .001 : 1,
+                unitCaption: rpm ? 'x1000 rpm' : 'km/h',
+                height: 330,
+                showValue: false,
+                framed: false,
+                redlineStart: rpm
+                    ? (t.rpmWarning > 0
+                          ? t.rpmWarning.toDouble()
+                          : limiter * .9)
+                    : null,
+                redlineEnd: rpm ? limiter : null,
+                core: rpm
+                    ? (t.boost > 0 ? _BoostCore(boost: t.boost) : null)
+                    : _FuelCore(
+                        ratio: t.maxFuel > 0
+                            ? (t.fuel / t.maxFuel).clamp(0.0, 1.0)
+                            : 0,
+                        isEv: t.isEV,
+                      ),
+              ),
+            ),
+            _AssistRow(telemetry: telemetry, rpm: rpm),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-/// Gap the game leaves between the cluster and the bottom of the screen.
-const double _clusterBottomMarginFraction = 0.07;
+class _MfdWithPedals extends StatelessWidget {
+  const _MfdWithPedals({
+    required this.telemetry,
+    required this.page,
+    this.trace,
+    this.onPage,
+  });
+  final TelemetryData telemetry;
+  final TrackTrace? trace;
+  final int page;
+  final ValueChanged<int>? onPage;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    key: const ValueKey('hud-mfd'),
+    width: 544 + 80 * MediaQuery.textScalerOf(context).scale(1),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _PedalBar(
+          brake: true,
+          value: telemetry.brake,
+          reduction: telemetry.absCut ?? 0,
+        ),
+        const SizedBox(width: 12),
+        _MfdPanel(
+          telemetry: telemetry,
+          trace: trace,
+          page: page,
+          onPage: onPage,
+        ),
+        const SizedBox(width: 12),
+        _PedalBar(
+          brake: false,
+          value: telemetry.throttle,
+          reduction: telemetry.tcsCut ?? 0,
+        ),
+      ],
+    ),
+  );
+}
 
 /// The pages the MFD cycles through - the ones this app actually has data for.
 const List<String> mfdTitles = [
@@ -208,15 +377,20 @@ class _TimingHeader extends StatelessWidget {
             ),
           );
     final laps = _LapList(best: gt7LapTime(best), last: gt7LapTime(last));
+    final car = CarPlate(telemetry: telemetry);
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(1);
-        if (constraints.maxWidth >= 650 * scale) {
+        if (constraints.maxWidth >= 1000 * scale) {
           return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               position,
-              const Spacer(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Center(child: car),
+                ),
+              ),
               gap,
               const SizedBox(width: 26),
               laps,
@@ -227,7 +401,7 @@ class _TimingHeader extends StatelessWidget {
           spacing: 24,
           runSpacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: [position, gap, laps],
+          children: [position, gap, laps, car],
         );
       },
     );
@@ -364,134 +538,12 @@ class _LapList extends StatelessWidget {
 // The cluster
 // ---------------------------------------------------------------------------
 
-class _Cluster extends StatelessWidget {
-  const _Cluster({required this.telemetry});
-
-  final TelemetryData telemetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        _TyreWidget(telemetry: telemetry),
-        const SizedBox(width: 18),
-        SizedBox(width: 330, child: _speedDial(telemetry)),
-        const SizedBox(width: 10),
-        _CentreBlock(telemetry: telemetry),
-        const SizedBox(width: 10),
-        SizedBox(width: 330, child: _rpmDial(telemetry)),
-        const SizedBox(width: 18),
-        _StatusColumn(telemetry: telemetry),
-      ],
-    );
-  }
-
-  Widget _speedDial(TelemetryData t) {
-    // The game's speedometer: 0-320 km/h in steps of 40, fuel arc inside.
-    return GaugeDial(
-      value: t.speed,
-      maxValue: 320,
-      majorStep: 40,
-      minorPerMajor: 2,
-      unitCaption: 'km/h',
-      height: 330,
-      showValue: false,
-      framed: false,
-      core: _FuelCore(
-        ratio: t.maxFuel > 0 ? (t.fuel / t.maxFuel).clamp(0.0, 1.0) : 0.0,
-        isEv: t.isEV,
-      ),
-    );
-  }
-
-  Widget _rpmDial(TelemetryData t) {
-    final limiter = t.rpmLimiter > 0 ? t.rpmLimiter.toDouble() : 9000.0;
-    final warning = t.rpmWarning > 0 ? t.rpmWarning.toDouble() : limiter * 0.9;
-
-    return GaugeDial(
-      value: t.rpm,
-      maxValue: 10000,
-      majorStep: 1000,
-      minorPerMajor: 2,
-      labelScale: 0.001,
-      unitCaption: 'x1000 rpm',
-      redlineStart: warning,
-      redlineEnd: limiter,
-      height: 330,
-      showValue: false,
-      framed: false,
-      core: t.boost > 0 ? _BoostCore(boost: t.boost) : null,
-    );
-  }
-}
-
-/// Narrow windows: the cluster stacks, the dials keep their size.
-class _ClusterStacked extends StatelessWidget {
-  const _ClusterStacked({required this.telemetry});
-
-  final TelemetryData telemetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = telemetry;
-    final limiter = t.rpmLimiter > 0 ? t.rpmLimiter.toDouble() : 9000.0;
-    final warning = t.rpmWarning > 0 ? t.rpmWarning.toDouble() : limiter * 0.9;
-
-    return Column(
-      children: [
-        _CentreBlock(telemetry: t),
-        const SizedBox(height: 18),
-        SizedBox(
-          height: 240,
-          child: Row(
-            children: [
-              Expanded(
-                child: GaugeDial(
-                  value: t.speed,
-                  maxValue: 320,
-                  majorStep: 40,
-                  minorPerMajor: 2,
-                  unitCaption: 'km/h',
-                  height: 240,
-                  showValue: true,
-                  valueSize: 28,
-                  framed: false,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: GaugeDial(
-                  value: t.rpm,
-                  maxValue: 10000,
-                  majorStep: 1000,
-                  minorPerMajor: 2,
-                  labelScale: 0.001,
-                  unitCaption: 'x1000 rpm',
-                  redlineStart: warning,
-                  redlineEnd: limiter,
-                  height: 240,
-                  showValue: true,
-                  valueSize: 28,
-                  framed: false,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        _TyreWidget(telemetry: t),
-        const SizedBox(height: 16),
-        _StatusColumn(telemetry: t, horizontal: true),
-      ],
-    );
-  }
-}
-
 /// Element 14: rev strip, speed, gear, transmission, with the pedal bars (19)
 /// and the brake-pressure bar (16) below.
+const _centrePanelWidth = 400.0;
+
 class _CentreBlock extends StatelessWidget {
-  const _CentreBlock({required this.telemetry});
+  const _CentreBlock({super.key, required this.telemetry});
 
   final TelemetryData telemetry;
 
@@ -500,366 +552,336 @@ class _CentreBlock extends StatelessWidget {
     final t = telemetry;
     final limiter = t.rpmLimiter > 0 ? t.rpmLimiter.toDouble() : 9000.0;
     final warning = t.rpmWarning > 0 ? t.rpmWarning.toDouble() : limiter * 0.9;
-    final overWarning = t.rpm >= warning;
+    final recommended = t.suggestedGear;
+    final hasRecommendation = recommended >= 1 && recommended <= 14;
 
-    return SizedBox(
-      // Measured off the in-game cluster: the panel is ~1.4x a dial's width and
-      // ~5.6x wider than it is tall, so it reads as a wide flat strip.
-      width: 400,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // The game hangs the rev strip off the top edge of the panel, on the
-          // same width as the panel's wider (upper) side.
-          _RevBar(rpm: t.rpm, limiter: limiter, warning: warning),
-          const SizedBox(height: 3),
-          CustomPaint(
-            painter: _CentrePanelPainter(
-              fill: Colors.black.withValues(alpha: 0.45),
-              edge: Colors.white.withValues(alpha: 0.12),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(48, 9, 48, 11),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Column(
+    final instruments = SizedBox(
+      width: _centrePanelWidth,
+      height: 100,
+      child: CustomPaint(
+        painter: _CentrePanelPainter(),
+        foregroundPainter: _RevBar(
+          rpm: t.rpm,
+          limiter: limiter,
+          warning: warning,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 7),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 144 * MediaQuery.textScalerOf(context).scale(1),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        context.tr(t.speed.toStringAsFixed(0)),
-                        style: gt7Digital(size: 34),
-                      ),
+                      Gt7Digits(t.speed.toStringAsFixed(0), height: 26),
                       Text(
                         context.tr('km/h'),
-                        style: gt7Caption(
-                          color: gt7TextMuted.withValues(alpha: 0.8),
-                          size: 9,
-                        ),
+                        style: gt7Caption(color: gt7TextMuted, size: 11),
                       ),
                     ],
                   ),
-                  Container(
-                    width: 1,
-                    height: 44,
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                    color: Colors.white.withValues(alpha: 0.18),
-                  ),
-                  Text(
-                    context.tr(gt7Gear(t.currentGear)),
-                    style: gt7Digital(size: 46),
-                  ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 22),
-                    child: Text(
+                ),
+                Container(
+                  width: 1,
+                  height: 57,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: Colors.white.withValues(alpha: 0.36),
+                ),
+                Gt7Digits(gt7Gear(t.currentGear), height: 43),
+                const SizedBox(width: 9),
+                Column(
+                  children: [
+                    Container(
+                      key: const ValueKey('hud-recommended-gear'),
+                      constraints: const BoxConstraints(minWidth: 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: hasRecommendation
+                            ? gt7Warn
+                            : Colors.black.withValues(alpha: .28),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      alignment: Alignment.center,
+                      child: hasRecommendation
+                          ? Gt7Digits(
+                              recommended.toString(),
+                              height: 21,
+                              color: Colors.black,
+                            )
+                          : const SizedBox(height: 21),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
                       context.tr(t.isEV ? 'EV' : 'MT'),
                       style: gt7Caption(size: 10, letterSpacing: 1.0),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _PedalBar(label: 'THR', value: t.throttle, color: gt7Text),
-              const SizedBox(width: 10),
-              _PedalBar(
-                label: 'BRK',
-                value: t.brake,
-                color: gt7Text,
-                cap: gt7Warn,
-              ),
-              const SizedBox(width: 14),
-              _PressureBar(value: t.brake),
-              const SizedBox(width: 14),
-              _Blink(
-                active: overWarning,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: overWarning ? gt7Warn : Colors.transparent,
-                    borderRadius: BorderRadius.circular(3),
-                    border: Border.all(
-                      color: overWarning
-                          ? gt7Warn
-                          : Colors.white.withValues(alpha: 0.16),
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.keyboard_double_arrow_up,
-                    size: 18,
-                    color: overWarning ? Colors.black : gt7TextMuted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
-  }
-}
 
-/// The game's centre panel is a **hexagon**, not a trapezoid: the top edge is
-/// the widest, the sides run almost vertically down the upper part, and only
-/// the lower part tapers in towards a narrower bottom edge. Every corner is
-/// rounded, including where the vertical sides kink into the taper.
-///
-/// Measured off the 1920x800 in-game screenshot: top edge 543 px, vertical
-/// section 55 % of the height, taper the rest, ~10 % inset per side.
-class _CentrePanelPainter extends CustomPainter {
-  _CentrePanelPainter({
-    required this.fill,
-    required this.edge,
-    this.bottomInset = 26,
-    this.verticalFraction = 0.55,
-    this.cornerRadius = 9,
-  });
-
-  final Color fill;
-  final Color edge;
-
-  /// How far each side pulls in at the bottom edge, in layout pixels.
-  final double bottomInset;
-
-  /// Share of the height that keeps the near-vertical sides.
-  final double verticalFraction;
-
-  final double cornerRadius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final kinkY = size.height * verticalFraction;
-
-    final path = _roundedPolygon([
-      Offset.zero, // top-left
-      Offset(size.width, 0), // top-right
-      Offset(size.width, kinkY), // right kink
-      Offset(size.width - bottomInset, size.height), // bottom-right
-      Offset(bottomInset, size.height), // bottom-left
-      Offset(0, kinkY), // left kink
-    ], cornerRadius);
-
-    canvas.drawPath(path, Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = edge
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _SteeringIndicator(telemetry: t),
+        instruments,
+      ],
     );
   }
-
-  /// Rounds every vertex of a polygon, so the straight runs meet with an arc
-  /// instead of a sharp corner.
-  static Path _roundedPolygon(List<Offset> points, double radius) {
-    final path = Path();
-    final count = points.length;
-
-    for (var i = 0; i < count; i++) {
-      final previous = points[(i - 1 + count) % count];
-      final current = points[i];
-      final next = points[(i + 1) % count];
-
-      final toPrevious = previous - current;
-      final toNext = next - current;
-      final shortest = math.min(toPrevious.distance, toNext.distance);
-      final r = math.min(radius, shortest / 2);
-
-      final entry = current + toPrevious / toPrevious.distance * r;
-      final exit = current + toNext / toNext.distance * r;
-
-      if (i == 0) {
-        path.moveTo(entry.dx, entry.dy);
-      } else {
-        path.lineTo(entry.dx, entry.dy);
-      }
-      path.arcToPoint(exit, radius: Radius.circular(r));
-    }
-
-    return path..close();
-  }
-
-  @override
-  bool shouldRepaint(_CentrePanelPainter old) =>
-      old.fill != fill ||
-      old.edge != edge ||
-      old.bottomInset != bottomInset ||
-      old.verticalFraction != verticalFraction ||
-      old.cornerRadius != cornerRadius;
 }
 
-/// Shift strip: segments light up with revs, the last ones in the game's
-/// pink-red, and the whole strip is static so it stays readable at speed.
-class _RevBar extends StatelessWidget {
-  const _RevBar({
-    required this.rpm,
-    required this.limiter,
-    required this.warning,
-  });
+class _SteeringIndicator extends StatelessWidget {
+  const _SteeringIndicator({required this.telemetry});
 
-  final double rpm;
-  final double limiter;
-  final double warning;
-
-  static const int _segments = 26;
-  static const Color _hot = Color(0xFFDB557A);
+  final TelemetryData telemetry;
 
   @override
   Widget build(BuildContext context) {
-    final ratio = (rpm / limiter).clamp(0.0, 1.0);
-    final warningRatio = (warning / limiter).clamp(0.0, 1.0);
-
+    final hasWheelRotation = telemetry.steeringAngle.isFinite;
+    final angle = hasWheelRotation
+        ? telemetry.steeringAngle
+        : telemetry.steeringRadians;
+    // The broadcast wheel rotation saturates at half a turn. The road-wheel
+    // fallback uses a separate display scale because it has a smaller range.
+    final range = hasWheelRotation ? math.pi : .65;
     return SizedBox(
-      width: double.infinity,
-      height: 12,
-      child: Row(
-        children: List.generate(_segments, (i) {
-          final position = (i + 1) / _segments;
-          final lit = position <= ratio;
-          final hot = position > warningRatio;
-          return Expanded(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 1),
-              decoration: BoxDecoration(
-                color: lit
-                    ? (hot ? _hot : gt7Text.withValues(alpha: 0.85))
-                    : Colors.white.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(1),
+      height: 14,
+      child: angle == null || !angle.isFinite
+          ? null
+          : Tooltip(
+              message: context.tr('STEERING'),
+              child: CustomPaint(
+                size: const Size(_centrePanelWidth, 14),
+                painter: _SteeringPainter(
+                  position: (-angle / range).clamp(-1.0, 1.0),
+                ),
               ),
             ),
-          );
-        }),
-      ),
     );
   }
+}
+
+class _SteeringPainter extends CustomPainter {
+  const _SteeringPainter({required this.position});
+
+  final double position;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(center, 1.6, Paint()..color = gt7TextMuted);
+    canvas.drawCircle(
+      center.translate(position * (center.dx - 3), 0),
+      2.1,
+      Paint()..color = gt7Warn,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SteeringPainter oldDelegate) =>
+      oldDelegate.position != position;
+}
+
+// The centre of the rev strip is higher than the ends. The panel follows the
+// same parabola so the ticks sit directly on its upper edge.
+const _revArchRise = 12.0;
+const _revTickHeight = 12.0;
+
+double _revArch(double fraction) {
+  final distanceFromCenter = 2 * fraction - 1;
+  return _revArchRise * distanceFromCenter * distanceFromCenter;
+}
+
+class _CentrePanelPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outerTop = _revTickHeight + _revArch(0);
+    final path = Path()
+      ..moveTo(0, outerTop)
+      ..quadraticBezierTo(
+        size.width / 2,
+        _revTickHeight - _revArchRise,
+        size.width,
+        outerTop,
+      )
+      ..lineTo(size.width, size.height * .53)
+      ..lineTo(size.width * .88, size.height)
+      ..lineTo(size.width * .12, size.height)
+      ..lineTo(0, size.height * .53)
+      ..close();
+
+    canvas.drawPath(path, Paint()..color = const Color(0xFF212225));
+  }
+
+  @override
+  bool shouldRepaint(_CentrePanelPainter oldDelegate) => false;
+}
+
+class _RevBar extends CustomPainter {
+  _RevBar({
+    required double rpm,
+    required double limiter,
+    required double warning,
+  }) : filled = ((rpm / limiter).clamp(0.0, 1.0) * _segments).floor(),
+       atShiftPoint = rpm >= warning;
+
+  final int filled;
+  final bool atShiftPoint;
+
+  static const _segments = 76;
+  static const _pink = Color(0xFFFF608C);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final step = size.width / _segments;
+    final activeColor = atShiftPoint ? _pink : gt7Text;
+    final ink = Paint()..strokeWidth = step * .49;
+    for (var i = 0; i < _segments; i++) {
+      final fraction = (i + .5) / _segments;
+      final x = size.width * fraction;
+      final y = _revArch(fraction);
+      ink.color = i < filled ? activeColor : const Color(0xFF393B3F);
+      canvas.drawLine(Offset(x, y), Offset(x, y + _revTickHeight), ink);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RevBar old) =>
+      filled != old.filled || atShiftPoint != old.atShiftPoint;
 }
 
 class _PedalBar extends StatelessWidget {
   const _PedalBar({
-    required this.label,
+    required this.brake,
     required this.value,
-    required this.color,
-    this.cap,
+    required this.reduction,
   });
 
-  final String label;
+  final bool brake;
   final double value;
-  final Color color;
-
-  /// The game frames the brake bar differently from the throttle bar (the red
-  /// is reserved for the ABS-reduced share, which the UDP feed does not
-  /// report), so colour the frame, not the fill.
-  final Color? cap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = (value / 100).clamp(0.0, 1.0);
-
-    return Column(
-      children: [
-        // Thin white bracket, the way the game wraps each pedal bar.
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color:
-                  cap?.withValues(alpha: 0.35) ??
-                  Colors.white.withValues(alpha: 0.28),
-            ),
-            borderRadius: BorderRadius.circular(1),
-          ),
-          child: Container(
-            width: 9,
-            height: 50,
-            color: Colors.black.withValues(alpha: 0.35),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: ratio,
-                child: Container(color: color),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(context.tr(label), style: gt7Caption(size: 8)),
-      ],
-    );
-  }
-}
-
-/// Element 16: the brake-pressure bar, drawn with the game's 0 / 50 / 100
-/// scale ticks beside it.
-class _PressureBar extends StatelessWidget {
-  const _PressureBar({required this.value});
-
-  final double value;
+  final double reduction;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(
-          height: 58,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 7,
-                height: 58,
-                color: Colors.black.withValues(alpha: 0.35),
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: FractionallySizedBox(
-                    heightFactor: (value / 100).clamp(0.0, 1.0),
-                    child: Container(color: gt7Text),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 3),
-              CustomPaint(
-                size: const Size(10, 58),
-                painter: _TickScalePainter(
-                  color: Colors.white.withValues(alpha: 0.35),
-                ),
-              ),
-            ],
+        CustomPaint(
+          size: const Size(20, 116),
+          painter: _PedalPainter(
+            level: (value / 100).clamp(0.0, 1.0),
+            reduction: reduction,
+            brake: brake,
           ),
         ),
         const SizedBox(height: 5),
-        Text(context.tr('BRK %'), style: gt7Caption(size: 8)),
+        Tooltip(
+          message: context.tr(brake ? 'BRAKE' : 'THROTTLE'),
+          child: CustomPaint(
+            size: const Size(16, 12),
+            painter: _PedalGlyph(brake: brake),
+          ),
+        ),
       ],
     );
   }
 }
 
-class _TickScalePainter extends CustomPainter {
-  _TickScalePainter({required this.color});
+class _PedalPainter extends CustomPainter {
+  const _PedalPainter({
+    required this.level,
+    required this.reduction,
+    required this.brake,
+  });
 
-  final Color color;
+  final double level;
+  final double reduction;
+  final bool brake;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
+    final x = brake ? size.width - 1 : 1.0;
+    final edge = brake ? 1.0 : size.width - 1;
+    final top = 1.0;
+    final bottom = size.height - 1;
+    final bracket = Path()
+      ..moveTo(edge, top)
+      ..lineTo(x, top)
+      ..lineTo(x, bottom)
+      ..lineTo(edge, bottom)
+      ..moveTo(x, size.height / 2)
+      ..lineTo(size.width / 2, size.height / 2);
+    canvas.drawPath(
+      bracket,
+      Paint()
+        ..color = gt7Text.withValues(alpha: .75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
 
-    for (var i = 0; i <= 4; i++) {
-      final y = size.height * (i / 4);
-      final long = i == 0 || i == 4;
-      canvas.drawLine(Offset(long ? 0 : 4, y), Offset(size.width, y), paint);
+    final fillBottom = bottom - 4;
+    final height = fillBottom - top - 4;
+    final fillTop = fillBottom - height * level;
+    final cut = reduction.clamp(0.0, 1.0 - level);
+    final fillLeft = brake ? 5.0 : 4.0;
+    canvas.drawRect(
+      Rect.fromLTRB(fillLeft, fillTop, fillLeft + 8, fillBottom),
+      Paint()..color = gt7Text,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(fillLeft, fillTop - height * cut, fillLeft + 8, fillTop),
+      Paint()..color = gt7Warn,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PedalPainter old) =>
+      old.level != level || old.reduction != reduction || old.brake != brake;
+}
+
+class _PedalGlyph extends CustomPainter {
+  const _PedalGlyph({required this.brake});
+
+  final bool brake;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final stroke = Paint()
+      ..color = gt7Text
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+
+    if (brake) {
+      canvas.drawCircle(center, 3.8, stroke);
+      canvas.drawLine(center.translate(-2, 0), center.translate(2, 0), stroke);
+      final ring = Rect.fromCircle(center: center, radius: 6);
+      canvas.drawArc(ring, -.88, 1.76, false, stroke);
+      canvas.drawArc(ring, math.pi - .88, 1.76, false, stroke);
+      return;
+    }
+
+    for (final side in [-1, 1]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(center.dx + side * 5, 1)
+          ..quadraticBezierTo(center.dx + side * 1, 6, center.dx + side * 5, 11)
+          ..moveTo(center.dx + side * 1.5, 3)
+          ..lineTo(center.dx + side * 1.5, 5),
+        stroke,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_TickScalePainter old) => old.color != color;
+  bool shouldRepaint(_PedalGlyph oldDelegate) => oldDelegate.brake != brake;
 }
 
 /// Element 15: the fuel arc that lives inside the speedometer.
@@ -976,59 +998,6 @@ class _PumpPainter extends CustomPainter {
 }
 
 /// Low-beam pictogram, printed inside the tachometer in the game.
-class _HeadlightGlyph extends StatelessWidget {
-  const _HeadlightGlyph({this.size = 15});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(size, size),
-      painter: _HeadlightPainter(color: gt7Text.withValues(alpha: 0.85)),
-    );
-  }
-}
-
-class _HeadlightPainter extends CustomPainter {
-  _HeadlightPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round;
-
-    final w = size.width;
-    final h = size.height;
-
-    // The lamp: a half-disc facing right.
-    canvas.drawArc(
-      Rect.fromLTWH(w * 0.10, h * 0.22, w * 0.52, h * 0.56),
-      -math.pi / 2,
-      math.pi,
-      false,
-      paint,
-    );
-    // The beam: three rays sloping down to the right.
-    for (var i = 0; i < 3; i++) {
-      final y = h * (0.32 + i * 0.18);
-      canvas.drawLine(
-        Offset(w * 0.68, y),
-        Offset(w * 0.95, y + h * 0.12),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HeadlightPainter old) => old.color != color;
-}
-
 class _FuelArcPainter extends CustomPainter {
   _FuelArcPainter({
     required this.ratio,
@@ -1168,8 +1137,7 @@ class _BoostPainter extends CustomPainter {
       old.value != value || old.color != color;
 }
 
-/// Element 20: the four tyres. The game reddens the frame as they heat up;
-/// we do not have wear or compound, so heat is what the colour carries.
+/// Surface gauge and four temperature readouts in wheel order.
 class _TyreWidget extends StatelessWidget {
   const _TyreWidget({required this.telemetry});
 
@@ -1177,98 +1145,181 @@ class _TyreWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Laid out the way the game draws it: a car seen from above with the four
-    // tyres around it, each tyre framed in its own heat colour.
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-      ),
-      child: SizedBox(
-        width: 152,
-        height: 150,
-        child: Stack(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _SurfaceGauge(surfaceTypes: telemetry.surfaceTypes),
+        const SizedBox(width: 9),
+        Column(
           children: [
-            const Center(child: _CarBody()),
-            Align(
-              alignment: Alignment.topLeft,
-              child: _TyreBlock(label: 'FL', temperature: telemetry.tireTempFL),
-            ),
-            Align(
-              alignment: Alignment.topRight,
-              child: _TyreBlock(label: 'FR', temperature: telemetry.tireTempFR),
-            ),
-            Align(
-              alignment: Alignment.bottomLeft,
-              child: _TyreBlock(label: 'RL', temperature: telemetry.tireTempRL),
-            ),
-            Align(
-              alignment: Alignment.bottomRight,
-              child: _TyreBlock(label: 'RR', temperature: telemetry.tireTempRR),
-            ),
+            _TyreBlock(label: 'FL', temperature: telemetry.tireTempFL),
+            const SizedBox(height: 6),
+            _TyreBlock(label: 'RL', temperature: telemetry.tireTempRL),
           ],
         ),
-      ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10),
+          child: CustomPaint(size: Size(49, 88), painter: _CarBodyPainter()),
+        ),
+        Column(
+          children: [
+            _TyreBlock(label: 'FR', temperature: telemetry.tireTempFR),
+            const SizedBox(height: 6),
+            _TyreBlock(label: 'RR', temperature: telemetry.tireTempRR),
+          ],
+        ),
+      ],
     );
   }
 }
 
-/// The car silhouette the tyres are arranged around.
-class _CarBody extends StatelessWidget {
-  const _CarBody();
+class _SurfaceGauge extends StatelessWidget {
+  const _SurfaceGauge({required this.surfaceTypes});
+
+  final String surfaceTypes;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(48, 86), painter: _CarBodyPainter());
+    final count = gt7SharedSurfaceWheelCount(surfaceTypes);
+    return Tooltip(
+      message: count == null
+          ? context.l10n.uiNoSurfaceData
+          : '${context.l10n.hudSharedSurfaceHint}\n${count * 25}%',
+      child: CustomPaint(
+        size: const Size(34, 62),
+        painter: _SurfaceScalePainter(level: count ?? 0),
+      ),
+    );
   }
 }
 
-class _CarBodyPainter extends CustomPainter {
+class _SurfaceScalePainter extends CustomPainter {
+  const _SurfaceScalePainter({required this.level});
+
+  final int level;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final body = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(
-      body,
-      Paint()..color = Colors.white.withValues(alpha: 0.16),
-    );
-    canvas.drawRRect(
-      body,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.40)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
+    const top = 1.0;
+    final bottom = size.height - 1;
+    final rail = size.width - 1;
+    final quarter = (bottom - top) / 4;
+    final stroke = Paint()
+      ..color = gt7Text.withValues(alpha: .72)
+      ..strokeWidth = 1;
 
-    final glass = Paint()..color = Colors.white.withValues(alpha: 0.22);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * 0.16,
-          size.height * 0.17,
-          size.width * 0.68,
-          size.height * 0.15,
+    canvas.drawLine(Offset(rail, top), Offset(rail, bottom), stroke);
+    for (var division = 0; division <= 4; division++) {
+      final y = top + division * quarter;
+      final length = division == 0 || division == 4 ? 15.0 : 8.0;
+      canvas.drawLine(Offset(rail - length, y), Offset(rail, y), stroke);
+    }
+
+    if (level > 0) {
+      const inset = 2.0;
+      canvas.drawRect(
+        Rect.fromLTRB(
+          rail - 12,
+          bottom - inset - (bottom - top - 2 * inset) * level / 4,
+          rail - 6,
+          bottom - inset,
         ),
-        const Radius.circular(4),
-      ),
+        Paint()..color = gt7Text,
+      );
+    }
+
+    final middle = size.height / 2;
+    final tyre = Path()
+      ..moveTo(4, middle - 6)
+      ..quadraticBezierTo(0, middle - 2, 2, middle + 3)
+      ..lineTo(4, middle + 3)
+      ..lineTo(4, middle + 5)
+      ..lineTo(11, middle + 5)
+      ..lineTo(11, middle + 3)
+      ..lineTo(13, middle + 3)
+      ..quadraticBezierTo(15, middle - 2, 11, middle - 6);
+    final symbol = Paint()
+      ..color = gt7Text
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.4;
+    canvas.drawPath(tyre, symbol);
+    canvas.drawLine(
+      Offset(6, middle + 1),
+      Offset(9, middle - 3),
+      symbol..strokeWidth = 1.8,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SurfaceScalePainter oldDelegate) =>
+      oldDelegate.level != level;
+}
+
+class _CarBodyPainter extends CustomPainter {
+  const _CarBodyPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outline = Path()
+      ..moveTo(8, 13)
+      ..quadraticBezierTo(10, 3, 24.5, 3)
+      ..quadraticBezierTo(39, 3, 41, 13)
+      ..lineTo(40, 29)
+      ..lineTo(36, 40)
+      ..lineTo(36, 61)
+      ..lineTo(41, 71)
+      ..lineTo(40, 79)
+      ..quadraticBezierTo(38, 85, 24.5, 85)
+      ..quadraticBezierTo(11, 85, 9, 79)
+      ..lineTo(8, 71)
+      ..lineTo(13, 61)
+      ..lineTo(13, 40)
+      ..lineTo(9, 29)
+      ..close();
+    final edge = Paint()
+      ..color = gt7Text.withValues(alpha: .62)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(outline, Paint()..color = const Color(0xFF27292C));
+    canvas.drawPath(outline, edge);
+
+    final glass = Paint()..color = gt7Text.withValues(alpha: .40);
+    canvas.drawPath(
+      Path()
+        ..moveTo(13, 24)
+        ..quadraticBezierTo(24.5, 16, 36, 24)
+        ..lineTo(32, 35)
+        ..quadraticBezierTo(24.5, 31, 17, 35)
+        ..close()
+        ..moveTo(16, 65)
+        ..quadraticBezierTo(24.5, 70, 33, 65)
+        ..lineTo(37, 74)
+        ..quadraticBezierTo(24.5, 80, 12, 74)
+        ..close(),
       glass,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * 0.16,
-          size.height * 0.68,
-          size.width * 0.68,
-          size.height * 0.15,
-        ),
-        const Radius.circular(4),
+        const Rect.fromLTWH(17, 38, 15, 23),
+        const Radius.circular(5),
       ),
       glass,
     );
+    for (final y in [22.0, 69.0]) {
+      for (final side in [-1, 1]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(24.5 + side * 16, y)
+            ..lineTo(24.5 + side * 22, y - 4)
+            ..lineTo(24.5 + side * 22, y + 4)
+            ..close(),
+          edge,
+        );
+      }
+    }
   }
 
   @override
@@ -1281,219 +1332,299 @@ class _TyreBlock extends StatelessWidget {
   final String label;
   final double temperature;
 
-  Color get _color {
-    if (temperature < 60) return gt7Gain;
-    if (temperature < 100) return gt7Text;
-    if (temperature < 120) return gt7SlotB;
-    return gt7Warn;
-  }
-
   @override
   Widget build(BuildContext context) {
-    // Heat fills the tyre frame, the way the game reddens it as the tyre works.
-    final fill = ((temperature - 20) / 130).clamp(0.08, 1.0);
+    final available = temperature.isFinite && temperature > 0;
+    final color = available ? gt7HeatColor(temperature) : gt7TextMuted;
+    final reading = available ? '${temperature.toStringAsFixed(0)}°' : '—';
 
-    return Container(
-      width: 36,
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(2),
-        border: Border.all(color: _color.withValues(alpha: 0.75)),
-      ),
+    return Semantics(
+      label: '${context.tr(label)} $reading',
+      excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(context.tr(label), style: gt7Caption(size: 7, color: _color)),
-          const SizedBox(height: 2),
-          Text(
-            context.tr(temperature.toStringAsFixed(0)),
-            style: gt7Digital(size: 13, color: _color),
-          ),
-          const SizedBox(height: 3),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: ClipRRect(
+          Container(
+            width: 17,
+            height: 34,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF222427),
+              border: Border.all(color: gt7Text.withValues(alpha: .18)),
               borderRadius: BorderRadius.circular(1),
-              child: Stack(
-                children: [
-                  Container(
-                    height: 3,
-                    color: Colors.white.withValues(alpha: 0.10),
-                  ),
-                  FractionallySizedBox(
-                    widthFactor: fill,
-                    child: Container(height: 3, color: _color),
-                  ),
-                ],
-              ),
+            ),
+            child: ColoredBox(
+              color: color.withValues(alpha: available ? 1 : .25),
             ),
           ),
+          const SizedBox(height: 2),
+          Text(reading, style: gt7Caption(size: 9, color: color)),
         ],
       ),
     );
   }
 }
 
-/// The small pictogram row the game keeps under the cluster: driving-assist
-/// lamps. GT7's UDP feed does not report their state, so they are drawn in the
-/// game's "off" grey and the row says so.
+enum _Assist {
+  abs,
+  autoBrake,
+  autoSteering,
+  traction,
+  stability,
+  countersteering,
+}
+
+/// ABS and TCS can light on measured intervention. The other pictograms
+/// remain neutral because no corresponding live state is available.
 class _AssistRow extends StatelessWidget {
-  const _AssistRow();
+  const _AssistRow({required this.telemetry, required this.rpm});
+
+  final TelemetryData telemetry;
+  final bool rpm;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 86,
-      child: Wrap(
-        spacing: 5,
-        runSpacing: 5,
-        alignment: WrapAlignment.end,
-        children: const [
-          _GlyphChip(label: 'ABS'),
-          _TextGlyph('TCS'),
-          _TextGlyph('ASM'),
-          _TextGlyph('(P)'),
-          _WarningTriangle(),
-          _HeadlightGlyph(size: 12),
-        ],
+    final aids = rpm
+        ? const [_Assist.traction, _Assist.stability, _Assist.countersteering]
+        : const [_Assist.abs, _Assist.autoBrake, _Assist.autoSteering];
+    return Row(
+      key: ValueKey(rpm ? 'hud-rpm-assists' : 'hud-speed-assists'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final aid in aids)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _AssistLamp(
+              aid: aid,
+              active: switch (aid) {
+                _Assist.abs => (telemetry.absCut ?? 0) > 0,
+                _Assist.traction => (telemetry.tcsCut ?? 0) > 0,
+                _ => false,
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _AssistLamp extends StatelessWidget {
+  const _AssistLamp({required this.aid, required this.active});
+
+  final _Assist aid;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: switch (aid) {
+        _Assist.abs => 'ABS',
+        _Assist.traction => 'TCS',
+        _Assist.stability => 'ASM',
+        _Assist.autoBrake => context.l10n.hudAutoDriveBrakes,
+        _Assist.autoSteering => context.l10n.hudAutoDriveSteering,
+        _Assist.countersteering => context.l10n.hudCountersteeringAssist,
+      },
+      child: CustomPaint(
+        size: const Size.square(21),
+        painter: _AssistPainter(aid: aid, active: active),
       ),
     );
   }
 }
 
-class _GlyphChip extends StatelessWidget {
-  const _GlyphChip({required this.label});
+class _AssistPainter extends CustomPainter {
+  const _AssistPainter({required this.aid, required this.active});
 
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: _TextGlyph(label),
-    );
-  }
-}
-
-class _TextGlyph extends StatelessWidget {
-  const _TextGlyph(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 25,
-      height: 16,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: Text(
-        context.tr(label),
-        style: gt7Caption(color: gt7Text, size: 7.5, letterSpacing: 0.3),
-      ),
-    );
-  }
-}
-
-class _WarningTriangle extends StatelessWidget {
-  const _WarningTriangle();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(18, 15),
-      painter: _WarningPainter(color: gt7Text.withValues(alpha: 0.85)),
-    );
-  }
-}
-
-class _WarningPainter extends CustomPainter {
-  _WarningPainter({required this.color});
-
-  final Color color;
+  final _Assist aid;
+  final bool active;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(size.width / 2, 1)
-      ..lineTo(size.width - 1, size.height - 1)
-      ..lineTo(1, size.height - 1)
-      ..close();
+    const center = Offset(10.5, 10.5);
+    const black = Color(0xFF131416);
+    final disk = active ? gt7Warn : gt7TextMuted.withValues(alpha: .76);
+    canvas.drawCircle(center, 10, Paint()..color = disk);
+    final line = Paint()
+      ..color = black
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final solid = Paint()..color = black;
 
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawLine(
-      Offset(size.width / 2, size.height * 0.42),
-      Offset(size.width / 2, size.height * 0.66),
-      Paint()
-        ..color = color
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawCircle(
-      Offset(size.width / 2, size.height * 0.78),
-      0.8,
-      Paint()..color = color,
-    );
+    switch (aid) {
+      case _Assist.abs:
+      case _Assist.autoBrake:
+        canvas.drawCircle(center, 5.8, line);
+        final ring = Rect.fromCircle(center: center, radius: 7.8);
+        canvas.drawArc(ring, -0.9, 1.8, false, line);
+        canvas.drawArc(ring, math.pi - .9, 1.8, false, line);
+        if (aid == _Assist.abs) {
+          final text = TextPainter(
+            text: const TextSpan(
+              text: 'ABS',
+              style: TextStyle(
+                color: black,
+                fontSize: 4.5,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
+          text.dispose();
+        } else {
+          canvas.drawLine(const Offset(7, 10.5), const Offset(14, 10.5), line);
+          canvas.drawCircle(const Offset(7.8, 10.5), 1.2, solid);
+          canvas.drawCircle(const Offset(13.2, 10.5), 1.2, solid);
+        }
+      case _Assist.traction:
+        canvas.drawPath(
+          Path()
+            ..moveTo(4, 10)
+            ..lineTo(6, 6.5)
+            ..lineTo(7.8, 4.5)
+            ..lineTo(13.2, 4.5)
+            ..lineTo(15, 6.5)
+            ..lineTo(17, 10)
+            ..lineTo(17, 11.5)
+            ..lineTo(4, 11.5)
+            ..close()
+            ..moveTo(6, 7)
+            ..lineTo(15, 7)
+            ..moveTo(5.5, 11.5)
+            ..lineTo(5.5, 13)
+            ..moveTo(15.5, 11.5)
+            ..lineTo(15.5, 13)
+            ..moveTo(8, 13.5)
+            ..lineTo(6, 15.5)
+            ..lineTo(8, 17)
+            ..moveTo(13, 13.5)
+            ..lineTo(11, 15.5)
+            ..lineTo(13, 17),
+          line,
+        );
+      case _Assist.stability:
+        canvas.drawPath(
+          Path()
+            ..moveTo(10.5, 4)
+            ..lineTo(17, 16)
+            ..lineTo(4, 16)
+            ..close()
+            ..moveTo(10.5, 8)
+            ..lineTo(10.5, 12),
+          line,
+        );
+        canvas.drawCircle(const Offset(10.5, 14), .7, solid);
+      case _Assist.autoSteering:
+        canvas.drawCircle(center, 6.6, line);
+        canvas.drawPath(
+          Path()
+            ..moveTo(4.5, 8.5)
+            ..lineTo(10.5, 11.5)
+            ..lineTo(16.5, 8.5)
+            ..moveTo(10.5, 11.5)
+            ..lineTo(10.5, 17),
+          line,
+        );
+        canvas.drawCircle(center, 2.1, solid);
+      case _Assist.countersteering:
+        canvas.drawCircle(center, 5.7, line);
+        canvas.drawCircle(center, 1.8, solid);
+        canvas.drawLine(const Offset(7, 10.5), const Offset(14, 10.5), line);
+        for (final (start, end) in const [
+          (Offset(10.5, 2), Offset(10.5, 3.5)),
+          (Offset(10.5, 17.5), Offset(10.5, 19)),
+          (Offset(2, 10.5), Offset(3.5, 10.5)),
+          (Offset(17.5, 10.5), Offset(19, 10.5)),
+        ]) {
+          canvas.drawLine(start, end, line);
+        }
+    }
   }
 
   @override
-  bool shouldRepaint(_WarningPainter old) => old.color != color;
+  bool shouldRepaint(_AssistPainter old) =>
+      old.aid != aid || old.active != active;
 }
 
-/// The small status column the game keeps at the edges of the cluster:
-/// temperatures and pressures here, since we have no assist lamps.
-class _StatusColumn extends StatelessWidget {
-  const _StatusColumn({required this.telemetry, this.horizontal = false});
+/// Supplemental telemetry, alongside the tachometer or below the instruments.
+class _EngineReadouts extends StatelessWidget {
+  const _EngineReadouts({required this.telemetry, this.twoColumns = false});
 
   final TelemetryData telemetry;
-  final bool horizontal;
+  final bool twoColumns;
+
+  static const _rowWidth = 86.0;
+  static const _columnGap = 8.0;
 
   @override
   Widget build(BuildContext context) {
-    final entries = <Widget>[
-      _mini(context, 'OIL', '${telemetry.oilTemp.toStringAsFixed(0)}°'),
-      _mini(context, 'WATER', '${telemetry.waterTemp.toStringAsFixed(0)}°'),
-      _mini(context, 'BRAKE', '${telemetry.brake.toStringAsFixed(0)}%'),
-      if (telemetry.oilPressure > 0)
-        _mini(context, 'PRESS', '${telemetry.oilPressure.toStringAsFixed(1)}'),
-      const _AssistRow(),
+    final entries = [
+      (
+        icon: Icons.oil_barrel_outlined,
+        label: 'OIL',
+        value: '${telemetry.oilTemp.toStringAsFixed(0)}°C',
+      ),
+      (
+        icon: Icons.device_thermostat_outlined,
+        label: 'WATER',
+        value: '${telemetry.waterTemp.toStringAsFixed(0)}°C',
+      ),
+      (
+        icon: Icons.speed_outlined,
+        label: 'OIL PRESS',
+        value: telemetry.oilPressure > 0
+            ? telemetry.oilPressure.toStringAsFixed(1)
+            : '—',
+      ),
+      (
+        icon: Icons.album_outlined,
+        label: 'BRAKE',
+        value: '${telemetry.brake.toStringAsFixed(0)}%',
+      ),
     ];
 
-    if (horizontal) {
-      return Wrap(spacing: 14, runSpacing: 10, children: entries);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final entry in entries) ...[entry, const SizedBox(height: 8)],
-      ],
-    );
-  }
-
-  Widget _mini(BuildContext context, String label, String value) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(context.tr(label), style: gt7Caption(size: 8)),
-        const SizedBox(width: 6),
-        Text(context.tr(value), style: gt7Digital(size: 12)),
-      ],
+    return SizedBox(
+      key: const ValueKey('hud-engine-readouts'),
+      width: twoColumns ? _rowWidth * 2 + _columnGap : _rowWidth,
+      child: Wrap(
+        spacing: _columnGap,
+        runSpacing: 3,
+        children: [
+          for (final entry in entries)
+            Tooltip(
+              message: context.tr(entry.label),
+              child: SizedBox(
+                width: _rowWidth,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(entry.icon, size: 18, color: gt7TextMuted),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            context.tr(entry.value),
+                            style: gt7Digital(size: 15, letterSpacing: .5),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1505,60 +1636,6 @@ Color gt7HeatColor(double temperature) {
   if (temperature < 100) return gt7Text;
   if (temperature < 120) return gt7SlotB;
   return gt7Warn;
-}
-
-/// Fades its child in and out while [active] - used for the shift lamp, which
-/// in the game blinks as the limiter approaches.
-class _Blink extends StatefulWidget {
-  const _Blink({required this.active, required this.child});
-
-  final bool active;
-  final Widget child;
-
-  @override
-  State<_Blink> createState() => _BlinkState();
-}
-
-class _BlinkState extends State<_Blink> with SingleTickerProviderStateMixin {
-  // Built eagerly in initState: a lazily built controller would be constructed
-  // during dispose() on a deactivated element, which asserts.
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 280),
-    );
-    if (widget.active) _controller.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(_Blink old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    } else if (!widget.active && _controller.isAnimating) {
-      _controller.stop();
-      _controller.value = 1;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.active) return widget.child;
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.35, end: 1).animate(_controller),
-      child: widget.child,
-    );
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1587,66 +1664,55 @@ class _MfdPanel extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              _MfdArrow(
-                icon: Icons.chevron_left,
-                onTap: onPage == null
-                    ? null
-                    : () => onPage!(
-                        (index - 1 + mfdTitles.length) % mfdTitles.length,
-                      ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                context.tr(mfdTitles[index]),
-                style: gt7Caption(
-                  color: gt7Text,
-                  size: 11,
-                  letterSpacing: 1.8,
-                  weight: FontWeight.w700,
+          SizedBox(
+            width: 350,
+            child: Row(
+              children: [
+                _MfdArrow(
+                  key: const ValueKey('mfd-previous'),
+                  previous: true,
+                  onTap: onPage == null
+                      ? null
+                      : () => onPage!((index - 1) % mfdTitles.length),
                 ),
-              ),
-              const SizedBox(width: 10),
-              _MfdArrow(
-                icon: Icons.chevron_right,
-                onTap: onPage == null
-                    ? null
-                    : () => onPage!((index + 1) % mfdTitles.length),
-              ),
-              const Spacer(),
-              for (var i = 0; i < mfdTitles.length; i++)
-                Container(
-                  width: 5,
-                  height: 5,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i == index
-                        ? gt7Text
-                        : Colors.white.withValues(alpha: 0.22),
+                Expanded(
+                  child: Text(
+                    context.tr(mfdTitles[index]),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: gt7Digital(size: 17, weight: FontWeight.w500),
                   ),
                 ),
-              const SizedBox(width: 6),
-              Text(
-                '← →',
-                style: gt7Caption(
-                  color: gt7TextMuted.withValues(alpha: 0.5),
-                  size: 9,
+                _MfdArrow(
+                  key: const ValueKey('mfd-next'),
+                  onTap: onPage == null
+                      ? null
+                      : () => onPage!((index + 1) % mfdTitles.length),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
           Container(
             height: 180 * MediaQuery.textScalerOf(context).scale(1),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.42),
-              borderRadius: BorderRadius.circular(2),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-            ),
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             child: _body(context, index),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < mfdTitles.length; i++)
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == index ? gt7Text : const Color(0xFF3A3C40),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -1669,31 +1735,58 @@ class _MfdPanel extends StatelessWidget {
   Widget _sessionBest(BuildContext context) {
     final best = gt7LapTime(telemetry.bestLapTime);
     final last = gt7LapTime(telemetry.lastLapTime);
-    final hasBoth = best != '--:--.---' && last != '--:--.---';
-    final delta = hasBoth
-        ? (telemetry.lastLapTime - telemetry.bestLapTime) / 1000.0
+    const missing = '--:--.---';
+    final hasLast = last != missing;
+    final bestKnown = best != missing;
+    final gap = hasLast && bestKnown
+        ? telemetry.lastLapTime - telemetry.bestLapTime
         : null;
+    final lap = telemetry.currentLap;
+    final numbered =
+        (telemetry.recentCompletedLaps.isNotEmpty
+                ? telemetry.recentCompletedLaps
+                : [
+                    if (hasLast && lap > 1 && lap < 0xFFFF)
+                      (number: lap - 1, durationMs: telemetry.lastLapTime),
+                    ...?trace
+                        ?.recentCompletedLaps(lap)
+                        .where(
+                          (record) => !hasLast || record.number != lap - 1,
+                        ),
+                  ])
+            .take(3);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _mfdRow(context, 'LAST', last, delta: delta),
-        const SizedBox(height: 8),
-        _mfdRow(context, 'BEST', best, highlight: true),
-        const SizedBox(height: 10),
-        Text(
-          context.tr(
-            hasBoth
-                ? 'THEORETICAL BEST NEEDS SECTOR TIMES, WHICH GT7 DOES NOT SEND'
-                : 'WAITING FOR A COMPLETED LAP',
-          ),
-          style: gt7Caption(
-            color: gt7TextMuted.withValues(alpha: 0.55),
-            size: 8,
-          ),
+    return Center(
+      child: SizedBox(
+        width: 350,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final record in numbered) ...[
+              _mfdRow(
+                context,
+                '${record.number}',
+                gt7LapTime(record.durationMs),
+                gap: bestKnown
+                    ? record.durationMs - telemetry.bestLapTime
+                    : null,
+                showGap: true,
+              ),
+              const SizedBox(height: 2),
+            ],
+            _mfdRow(context, 'LAST', last, gap: gap, showGap: true),
+            const SizedBox(height: 2),
+            _mfdRow(context, 'BEST', best, best: bestKnown),
+            const SizedBox(height: 2),
+            Tooltip(
+              message: context.tr(
+                'THEORETICAL BEST NEEDS SECTOR TIMES, WHICH GT7 DOES NOT SEND',
+              ),
+              child: _mfdRow(context, 'OPT.', missing, unavailable: true),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -1701,50 +1794,88 @@ class _MfdPanel extends StatelessWidget {
     BuildContext context,
     String label,
     String time, {
-    double? delta,
-    bool highlight = false,
+    int? gap,
+    bool showGap = false,
+    bool best = false,
+    bool unavailable = false,
   }) {
-    final isGain = delta != null && delta < 0;
-    final color = isGain ? gt7Gain : gt7Warn;
+    const neutral = Color(0xFFC5C6C8);
+    const dark = Color(0xFF232427);
+    final timeText = time == '--:--.---'
+        ? "––'––.–––"
+        : time.replaceFirst(':', "'");
+    final gapColor = switch (gap) {
+      final int value when value > 0 => const Color(0xFF852D24),
+      final int value when value < 0 => const Color(0xFF205789),
+      _ => dark,
+    };
+    final gapText = gap == null ? '—' : (gap / 1000).abs().toStringAsFixed(3);
+    final sign = gap != null && gap < 0 ? '−' : '+';
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: highlight ? const Color(0xFF16301F) : Colors.transparent,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            child: Text(
-              context.tr(label),
-              style: gt7Caption(
-                color: highlight ? gt7Text : gt7TextMuted,
-                size: 10,
-                letterSpacing: 1.6,
+    Widget cell(String value, Color fill, Color ink, {double size = 15}) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          child: SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(size),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: gt7Digital(
+                  size: size,
+                  color: ink,
+                  weight: FontWeight.w500,
+                  letterSpacing: .6,
+                ),
               ),
             ),
           ),
-          Text(context.tr(time), style: gt7Digital(size: 20)),
-          const Spacer(),
-          if (delta != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: color.withValues(alpha: 0.5)),
-              ),
-              child: Text(
-                context.tr(
-                  '${isGain ? '-' : '+'}${delta.abs().toStringAsFixed(3)}',
-                ),
-                style: gt7Digital(size: 13, color: color),
-              ),
-            ),
-        ],
-      ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: cell(
+            context.tr(label),
+            best ? const Color(0xFF74B54E) : (unavailable ? dark : neutral),
+            unavailable ? gt7TextMuted : Colors.black,
+            size: 12,
+          ),
+        ),
+        const SizedBox(width: 2),
+        Expanded(
+          flex: 4,
+          child: cell(
+            context.tr(timeText),
+            dark,
+            best
+                ? const Color(0xFF83DB62)
+                : (unavailable ? gt7TextMuted : gt7Text),
+            size: 12,
+          ),
+        ),
+        const SizedBox(width: 2),
+        Expanded(
+          flex: 3,
+          child: showGap
+              ? cell(
+                  gap == null ? gapText : '$sign ${context.tr(gapText)}',
+                  gapColor,
+                  gt7Text,
+                  size: 12,
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 
@@ -1910,25 +2041,40 @@ class _MfdPanel extends StatelessWidget {
 }
 
 class _MfdArrow extends StatelessWidget {
-  const _MfdArrow({required this.icon, this.onTap});
+  const _MfdArrow({super.key, this.previous = false, this.onTap});
 
-  final IconData icon;
+  final bool previous;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(3),
-      child: Container(
-        width: 22,
-        height: 20,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-          borderRadius: BorderRadius.circular(2),
+    return Tooltip(
+      message: context.tr(previous ? 'Previous' : 'Next'),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Color(0xFF292A2D),
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox.square(
+                  dimension: 22,
+                  child: Icon(
+                    previous ? Icons.arrow_left : Icons.arrow_right,
+                    size: 20,
+                    color: gt7Text,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        child: Icon(icon, size: 15, color: gt7Text),
       ),
     );
   }
@@ -2053,7 +2199,7 @@ class _SpeedRpmPageState extends State<_SpeedRpmPage> {
             Text(context.tr('RPM ↑'), style: gt7Caption(size: 7)),
             const SizedBox(height: 4),
             Text(
-              context.tr('${maxRpm.toStringAsFixed(0)}'),
+              context.tr(maxRpm.toStringAsFixed(0)),
               style: gt7Digital(size: 12),
             ),
           ],
@@ -2293,37 +2439,9 @@ class _TrackMapPage extends StatelessWidget {
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: TrackMap(trace: trace, padding: 6, tilt: 0)),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 132,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _mapStat(context, 'ROUTE', gt7Distance(trace.distance)),
-              const SizedBox(height: 6),
-              _mapStat(context, 'POINTS', '${trace.length}'),
-              const SizedBox(height: 6),
-              _mapStat(context, 'ELEV', '${trace.elevationRange.round()} m'),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _mapStat(BuildContext context, String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(context.tr(label), style: gt7Caption(size: 8)),
-        const SizedBox(height: 2),
-        Text(context.tr(value), style: gt7Digital(size: 13)),
-      ],
+    return HudCourseMap(
+      trace: trace,
+      course: context.watch<TrackTraceRepository?>()?.course,
     );
   }
 }

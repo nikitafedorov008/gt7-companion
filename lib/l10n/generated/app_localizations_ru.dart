@@ -1107,6 +1107,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get uiWaitingForInputData => 'ОЖИДАНИЕ ВХОДНЫХ ДАННЫХ';
 
   @override
+  String get hudAutoDriveBrakes => 'Автовождение: торможение';
+
+  @override
+  String get hudAutoDriveSteering => 'Автовождение: рулевое управление';
+
+  @override
+  String get hudCountersteeringAssist => 'Помощь при контррулении';
+
+  @override
+  String get hudSharedSurfaceHint =>
+      'Доля колёс на самом распространённом покрытии';
+
+  @override
   String get uiSteering => 'РУЛЕВОЕ УПРАВЛЕНИЕ';
 
   @override
@@ -2029,4 +2042,28 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get dealerChartSource =>
       'Источник: GT7Info · Увеличивайте жестом или кнопками + / −.';
+
+  @override
+  String get telemetryOverview => 'Обзор';
+
+  @override
+  String get telemetryAllData => 'Все данные';
+
+  @override
+  String get telemetryLiveSession => 'Текущий сеанс';
+
+  @override
+  String get telemetryTrajectory => 'Траектория сеанса';
+
+  @override
+  String get telemetrySignals => 'Скорость / газ / тормоз';
+
+  @override
+  String get telemetrySpeed => 'СКОРОСТЬ';
+
+  @override
+  String get telemetrySpeedGap => 'Скорость и отставание';
+
+  @override
+  String get telemetryLapGap => 'Отставание (с)';
 }

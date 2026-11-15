@@ -352,6 +352,10 @@
   "uiPreAidInput": "PRE-AID INPUT",
   "uiAids": "AIDS",
   "uiWaitingForInputData": "WAITING FOR INPUT DATA",
+  "hudAutoDriveBrakes": "Auto-Drive: Brakes",
+  "hudAutoDriveSteering": "Auto-Drive: Steering",
+  "hudCountersteeringAssist": "Countersteering Assistance",
+  "hudSharedSurfaceHint": "Share of wheels on the most common surface",
   "uiSteering": "STEERING",
   "uiMotion": "MOTION",
   "uiDriftAngle": "DRIFT ANGLE",
@@ -775,5 +779,13 @@
   "dealerChartZoomIn": "Zoom in",
   "dealerChartZoomOut": "Zoom out",
   "dealerChartReset": "Fit chart",
-  "dealerChartSource": "Source: GT7Info · Pinch or use + / − to zoom."
+  "dealerChartSource": "Source: GT7Info · Pinch or use + / − to zoom.",
+  "telemetryOverview": "Overview",
+  "telemetryAllData": "All data",
+  "telemetryLiveSession": "Live session",
+  "telemetryTrajectory": "Session trajectory",
+  "telemetrySignals": "Speed / throttle / brake",
+  "telemetrySpeed": "SPEED",
+  "telemetrySpeedGap": "Speed and Gap",
+  "telemetryLapGap": "Gap (s)"
 }

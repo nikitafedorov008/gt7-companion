@@ -36,19 +36,23 @@
 
     <V-M-WIDGET-TELEMETRY>
       <TestFiles>
+        <File>test/telemetry_dashboard_test.dart</File>
+        <File>test/telemetry_logger_map_test.dart</File>
         <File>test/telemetry_connection_test.dart</File>
         <File>test/telemetry_display_layout_test.dart</File>
         <File>test/motion_panel_layout_test.dart</File>
         <File>test/car_model_3d_test.dart</File>
         <File>test/surface_codes_test.dart</File>
       </TestFiles>
-      <Command>flutter test test/telemetry_display_layout_test.dart test/motion_panel_layout_test.dart test/car_model_3d_test.dart test/surface_codes_test.dart</Command>
+      <Command>.fvm/flutter_sdk/bin/flutter test --no-pub test/telemetry_logger_map_test.dart test/telemetry_dashboard_test.dart test/telemetry_display_layout_test.dart test/motion_panel_layout_test.dart test/car_model_3d_test.dart test/surface_codes_test.dart</Command>
       <Scenario kind="success">Compact strip measures 114px on macOS and 166px on 390px iPhone with fixture car; official manufacturer logo resolves by carId and falls back on image failure. More and shared settings work, and RU/EN enlarged-text tests fit 320–1440. Evidence in C-AUTO-TELEMETRY-CONNECTION.</Scenario>
       <Scenario kind="success">Vector console/controller/display artwork and accessible PS4/PS5 source-proportioned logos render without overflow in the RU/EN home panel, including narrow phones and enlarged text.</Scenario>
       <Scenario kind="success">The home entry hides packet controls; settings validates IPv4, commits format/address only on submit, and scrolls with a phone keyboard. RU/EN connection states fit 320–1440 widths and text scale 1.5. Live macOS and iPhone evidence is recorded in C-TELEMETRY-CONNECTION-UI.</Scenario>
       <Scenario kind="success">Telemetry and motion layouts build at phone and desktop widths without overflow.</Scenario>
       <Scenario kind="success">Surface code labels match the game's grip codes.</Scenario>
       <Scenario kind="failure">A missing or unknown surface code renders the neutral label instead of throwing.</Scenario>
+      <Scenario kind="success">Full HUD and live Data Logger adapt at 390/820/844/1280/1920 with EN/RU and text scale 1/1.5. The three Logger plots exclude MotionWorkspace, which remains available in All data. All ten MFD pages, full-screen H/Tab/arrow navigation, graph remount reuse, A/B/C without a route, empty/error states and Russian motion paint bounds are covered. Mac and visible iPhone portrait/landscape evidence: docs/design/telemetry-dashboard/verification.md.</Scenario>
+      <Scenario kind="success">Logger map uses a thin current-lap trace with screen-space stroke widths independent of zoom, subdued recorded history and a neutral car marker. Raster regressions compare 1x/3x zooms and check that the incremental path matches a fresh map after lap transitions and a trace reset.</Scenario>
     </V-M-WIDGET-TELEMETRY>
 
     <V-M-BLOC-THROTTLE-BRAKE>

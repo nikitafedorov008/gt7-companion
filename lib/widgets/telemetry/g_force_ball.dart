@@ -417,15 +417,41 @@ class _GForcePainter extends CustomPainter {
     required String hint,
     required Color colour,
   }) {
-    final labelPainter = _painter(
+    // Localized captions must fit the reserved rim band, including the rule.
+    // A CustomPainter can paint outside its box without a RenderFlex warning.
+    final maxWidth = alignX == _AlignX.centre
+        ? 120.0
+        : kGForceBallLabelBand - 16;
+    var labelPainter = _painter(
       label,
       gt7Caption(color: gt7TextMuted, size: 8),
     );
-    final valuePainter = _painter(value, gt7Digital(size: 15, color: colour));
+    if (labelPainter.width > maxWidth - 12) {
+      final factor = (maxWidth - 12) / labelPainter.width;
+      labelPainter = _painter(
+        label,
+        gt7Caption(
+          color: gt7TextMuted,
+          size: 8 * factor,
+          letterSpacing: 1.3 * factor,
+        ),
+      );
+    }
+    var valuePainter = _painter(value, gt7Digital(size: 15, color: colour));
+    if (valuePainter.width > maxWidth) {
+      valuePainter = _painter(
+        value,
+        gt7Digital(
+          size: 15 * maxWidth / valuePainter.width,
+          letterSpacing: 1.4 * maxWidth / valuePainter.width,
+          color: colour,
+        ),
+      );
+    }
     final hintPainter = _painter(
       hint,
       gt7Caption(color: gt7TextMuted.withValues(alpha: 0.75), size: 6),
-    );
+    )..layout(maxWidth: maxWidth);
 
     final width = [
       labelPainter.width + 12,
@@ -848,19 +874,6 @@ class _GForcePainter extends CustomPainter {
     double size = 8,
   }) {
     _captionPainter(text, color, size).paint(canvas, at);
-  }
-
-  /// The same, but anchored by its right-hand edge - which is how a dimension
-  /// label is placed against the line it belongs to, whatever it says.
-  void _textRight(
-    Canvas canvas,
-    String text,
-    Offset at,
-    Color color, {
-    double size = 8,
-  }) {
-    final painter = _captionPainter(text, color, size);
-    painter.paint(canvas, Offset(at.dx - painter.width, at.dy));
   }
 
   TextPainter _captionPainter(String text, Color color, double size) {

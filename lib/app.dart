@@ -8,6 +8,8 @@ import 'theme/gt7_theme.dart';
 // AutoRoute router
 import 'router/app_router.dart';
 import 'router/sound_navigator_observer.dart';
+import 'router/music_navigator_observer.dart';
+import 'services/music_service.dart';
 import 'services/sound_service.dart';
 import 'widgets/tap_sound_area.dart';
 import 'services/app_settings_service.dart';
@@ -39,6 +41,10 @@ class _AppViewState extends State<_AppView> {
   late final _routerConfig = _appRouter.config(
     navigatorObservers: () => [
       SoundNavigatorObserver(context.read<SoundService>()),
+      MusicNavigatorObserver(
+        context.read<MusicService>(),
+        currentRoute: () => mounted ? _appRouter.topRoute.name : '',
+      ),
     ],
   );
   @override

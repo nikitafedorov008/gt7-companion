@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeMusicPlayer implements MusicPlayer {
   final List<String> played = [];
   final List<double> volumes = [];
+  void Function(double)? onVolume;
   int stopCount = 0;
   int pauseCount = 0;
   int resumeCount = 0;
@@ -27,7 +28,10 @@ class _FakeMusicPlayer implements MusicPlayer {
   }
 
   @override
-  Future<void> setVolume(double volume) async => volumes.add(volume);
+  Future<void> setVolume(double volume) async {
+    volumes.add(volume);
+    onVolume?.call(volume);
+  }
 
   @override
   Future<void> pause() async => pauseCount++;
@@ -77,6 +81,101 @@ void main() {
     player: player,
     enabled: enabled,
     fadeDuration: Duration.zero,
+  );
+
+  test(
+    'screen suppression fades out, pauses and resumes the same track without changing preference',
+    () async {
+      final music = buildService();
+      addTearDown(music.dispose);
+      await music.load();
+      player.volumes.clear();
+      await music.setScreenSuppressed(true);
+      final down = List<double>.from(player.volumes);
+      expect(down, hasLength(MusicService.fadeSteps));
+      for (var i = 1; i < down.length; i++) {
+        expect(down[i], lessThan(down[i - 1]));
+      }
+      expect(down.last, 0);
+      expect(player.pauseCount, 1);
+      expect(player.stopCount, 0);
+      expect(music.enabled, isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getBool(MusicService.prefsKey),
+        isNull,
+      );
+      player.volumes.clear();
+      await music.setScreenSuppressed(false);
+      expect(player.resumeCount, 1);
+      expect(player.played, hasLength(1));
+      for (var i = 1; i < player.volumes.length; i++) {
+        expect(player.volumes[i], greaterThan(player.volumes[i - 1]));
+      }
+      expect(player.volumes.last, music.volume);
+    },
+  );
+
+  test(
+    'rapid route reversal fades from the actual level without a volume jump',
+    () async {
+      final music = buildService();
+      addTearDown(music.dispose);
+      await music.load();
+      player.volumes.clear();
+      var steps = 0;
+      player.onVolume = (_) {
+        if (++steps == 2) unawaited(music.setScreenSuppressed(false));
+      };
+      await music.setScreenSuppressed(true);
+      await music.flush();
+      expect(player.pauseCount, 0);
+      expect(player.volumes.last, music.volume);
+      for (var i = 1; i < player.volumes.length; i++) {
+        expect(
+          (player.volumes[i] - player.volumes[i - 1]).abs(),
+          lessThanOrEqualTo(music.volume / MusicService.fadeSteps + .00001),
+        );
+      }
+    },
+  );
+
+  test(
+    'disabled music stays off after leaving telemetry and foreground return stays muted inside it',
+    () async {
+      final music = buildService();
+      addTearDown(music.dispose);
+      await music.load();
+      await music.setScreenSuppressed(true);
+      final resumes = player.resumeCount;
+      music.didChangeAppLifecycleState(AppLifecycleState.hidden);
+      music.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await music.flush();
+      expect(player.resumeCount, resumes);
+      expect(player.volumes.last, 0);
+      await music.setEnabled(false);
+      await music.setScreenSuppressed(false);
+      expect(player.resumeCount, resumes);
+      expect(music.enabled, isFalse);
+    },
+  );
+
+  test(
+    'initial telemetry and a late native load cannot start audible music',
+    () async {
+      final delayed = _DelayedMusicPlayer();
+      final music = MusicService(player: delayed, fadeDuration: Duration.zero);
+      addTearDown(music.dispose);
+      final load = music.load();
+      await Future<void>.delayed(Duration.zero);
+      final suppress = music.setScreenSuppressed(true);
+      delayed.ready.complete();
+      await load;
+      await suppress;
+      expect(delayed.audible, isFalse);
+      expect(delayed.volumes.every((v) => v == 0), isTrue);
+      await music.setScreenSuppressed(false);
+      expect(delayed.played, hasLength(1));
+    },
   );
 
   test('music switched off never starts a track', () async {

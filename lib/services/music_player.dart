@@ -70,6 +70,7 @@ class AudioPlayersMusicPlayer implements MusicPlayer {
 
   final Map<String, Future<AudioPlayer>> _players = {};
   void Function()? _onComplete;
+  String? _activeAsset;
 
   @override
   void onComplete(void Function() callback) => _onComplete = callback;
@@ -110,6 +111,7 @@ class AudioPlayersMusicPlayer implements MusicPlayer {
   Future<void> play(String asset, {required double volume}) async {
     try {
       final player = await _playerFor(asset);
+      _activeAsset = asset;
 
       for (final entry in _players.entries.toList()) {
         if (entry.key == asset) continue;
@@ -136,7 +138,16 @@ class AudioPlayersMusicPlayer implements MusicPlayer {
   Future<void> pause() => _forEachPlayer((player) => player.pause());
 
   @override
-  Future<void> resume() => _forEachPlayer((player) => player.resume());
+  Future<void> resume() async {
+    final pending = _players[_activeAsset];
+    if (pending == null) return;
+    try {
+      // Other prepared tracks were stopped by rotation, not paused by a screen.
+      await (await pending).resume();
+    } catch (_) {
+      // A silent channel is an acceptable outcome.
+    }
+  }
 
   @override
   Future<void> stop() => _forEachPlayer((player) => player.stop());

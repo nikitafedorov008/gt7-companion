@@ -92,6 +92,15 @@ class MusicService extends ChangeNotifier with WidgetsBindingObserver {
   /// Wait for outstanding audio commands, including a late native player load.
   Future<void> flush() => _operations;
   bool _isForeground = true;
+  bool _screenSuppressed = false;
+  double _currentVolume = 0;
+
+  bool get _shouldPlay =>
+      _isLoaded &&
+      _enabled &&
+      _isForeground &&
+      !_screenSuppressed &&
+      !_disposed;
 
   /// Whether a track is playing or paused mid-track. Kept explicitly rather than
   /// inferred from the life-cycle state, because it is what stops a second start
@@ -122,7 +131,7 @@ class MusicService extends ChangeNotifier with WidgetsBindingObserver {
     _isLoaded = true;
     notifyListeners();
 
-    if (_enabled && _isForeground) await _enqueue(_start);
+    if (_shouldPlay) await _enqueue(_start);
   }
 
   /// Turns the music on or off and remembers the choice.
@@ -140,15 +149,34 @@ class MusicService extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('MusicService: could not store the preference: $e');
     }
 
-    await _enqueue(() async {
-      if (_enabled && _isForeground) {
-        await _resumeOrStart();
-      } else if (!_enabled) {
-        await _fadeOut();
+    await _enqueue(_applyPolicy);
+  }
+
+  /// Temporary route policy; never changes the user's stored music preference.
+  Future<void> setScreenSuppressed(bool value) {
+    if (_disposed || value == _screenSuppressed) return flush();
+    _screenSuppressed = value;
+    _generation++;
+    return _enqueue(_applyPolicy);
+  }
+
+  Future<void> _applyPolicy() async {
+    if (!_isLoaded) return;
+    if (_shouldPlay) {
+      await _resumeOrStart();
+    } else if (!_enabled) {
+      if (await _fadeTo(0) && !_enabled) {
         await _player.stop();
         _isPlaying = false;
       }
-    });
+    } else if (_screenSuppressed && _isForeground) {
+      if (await _fadeTo(0) && !_shouldPlay) await _player.pause();
+    } else {
+      // Closing/hiding the window must still silence playback immediately.
+      await _player.pause();
+      await _player.setVolume(0);
+      _currentVolume = 0;
+    }
   }
 
   /// Falls silent when the app is not in front of the user, and comes back when
@@ -160,15 +188,7 @@ class MusicService extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isForeground = state == AppLifecycleState.resumed;
     _generation++;
-    unawaited(
-      _enqueue(() async {
-        if (_enabled && _isForeground && _isLoaded) {
-          await _resumeOrStart();
-        } else {
-          await _player.pause();
-        }
-      }),
-    );
+    unawaited(_enqueue(_applyPolicy));
   }
 
   /// Moves to the next track when the current one ends, wrapping around.
@@ -176,7 +196,7 @@ class MusicService extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed || !_enabled || !_isForeground) return;
     _index = (_index + 1) % tracks.length;
     _isPlaying = false;
-    unawaited(_enqueue(_start));
+    if (!_screenSuppressed) unawaited(_enqueue(_start));
   }
 
   Future<void> _start() async {
@@ -184,47 +204,41 @@ class MusicService extends ChangeNotifier with WidgetsBindingObserver {
     // observer's first resumed notification arrives while load() is still
     // preparing that very track, and without this guard the second call built a
     // second player, so one track came out of two speakers at once.
-    if (_isPlaying || !_enabled || !_isForeground || _disposed) return;
+    if (_isPlaying || !_shouldPlay) return;
     _isPlaying = true;
 
     final generation = _generation;
     await _player.play(currentTrack, volume: 0);
-    if (_disposed || !_enabled || !_isForeground || generation != _generation) {
+    _currentVolume = 0;
+    if (!_shouldPlay || generation != _generation) {
       await _player.pause();
       return;
     }
-    await _fadeIn();
+    await _fadeTo(_volume);
   }
 
   /// Carries on where the track was paused, starting one if nothing is playing.
   Future<void> _resumeOrStart() async {
     if (_isPlaying) {
       await _player.resume();
-      await _fadeIn();
+      await _fadeTo(_volume);
     } else {
       await _start();
     }
   }
 
-  Future<void> _fadeIn() async {
+  /// Reverse interrupted fades from the actual level, never from full volume.
+  Future<bool> _fadeTo(double target) async {
     final generation = _generation;
+    final start = _currentVolume;
+    if (start == target) return true;
     for (var step = 1; step <= fadeSteps; step++) {
-      if (_disposed ||
-          !_enabled ||
-          !_isForeground ||
-          generation != _generation) {
-        return;
-      }
-      await _player.setVolume(_volume * step / fadeSteps);
+      if (_disposed || generation != _generation) return false;
+      _currentVolume = start + (target - start) * step / fadeSteps;
+      await _player.setVolume(_currentVolume);
       await _waitFadeStep();
     }
-  }
-
-  Future<void> _fadeOut() async {
-    for (var step = fadeSteps - 1; step >= 0; step--) {
-      await _player.setVolume(_volume * step / fadeSteps);
-      await _waitFadeStep();
-    }
+    return !_disposed && generation == _generation;
   }
 
   /// Waits out one fade step; a zero-length fade makes this a no-op.

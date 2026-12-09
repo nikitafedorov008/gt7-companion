@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/gt7_user_profile.dart';
+import '../models/gt7_stats.dart';
+import '../models/gt7_stats_history.dart';
 import '../services/gt7_api_service.dart';
 import '../services/gt7_auth_service.dart';
 
@@ -27,7 +29,41 @@ abstract class Gt7AuthRepository extends ChangeNotifier {
 }
 
 class Gt7AuthRepositoryImpl extends Gt7AuthRepository {
-  Gt7AuthRepositoryImpl(this._authService, this._apiService);
+  Gt7AuthRepositoryImpl(this._authService, this._apiService) {
+    _authService.addListener(_changed);
+    _apiService.addListener(_changed);
+  }
+  DateTime? statsFetchedAt;
+  Gt7Stats? get stats => isAuthenticated ? _apiService.fullStats : null;
+  Gt7StatsHistory? get statsHistory =>
+      isAuthenticated ? _apiService.statsHistory : null;
+
+  /// Missing, old-month and not-yet-refreshed days are unavailable, not zero.
+  double? workoutKmAt(DateTime now) {
+    final history = statsHistory;
+    final fetched = statsFetchedAt;
+    if (history == null ||
+        fetched == null ||
+        fetched.year != now.year ||
+        fetched.month != now.month ||
+        fetched.day != now.day ||
+        history.year != now.year ||
+        history.month != now.month ||
+        history.drivingDistanceMeters.length < now.day) {
+      return null;
+    }
+    final metres = history.drivingDistanceMeters[now.day - 1];
+    return metres < 0 ? null : metres / 1000;
+  }
+
+  Future<void>? _initializing;
+  Future<Gt7UserProfile?>? _fetching;
+  bool _restoring = false;
+  String? _restoreError;
+  bool _disposed = false;
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
 
   final Gt7AuthService _authService;
   final Gt7ApiService _apiService;
@@ -36,10 +72,11 @@ class Gt7AuthRepositoryImpl extends Gt7AuthRepository {
   bool get isAuthenticated => _authService.isAuthenticated;
 
   @override
-  bool get isLoading => _authService.isLoading || _apiService.isLoading;
+  bool get isLoading =>
+      _restoring || _authService.isLoading || _apiService.isLoading;
 
   @override
-  String? get error => _authService.error ?? _apiService.error;
+  String? get error => _restoreError ?? _authService.error ?? _apiService.error;
 
   @override
   Gt7UserProfile? get profile => _apiService.profile;
@@ -52,29 +89,52 @@ class Gt7AuthRepositoryImpl extends Gt7AuthRepository {
   Gt7AuthService get authService => _authService;
 
   @override
-  Future<void> init() async {
-    await _authService.init();
-    // If we have a valid token, try to load the profile immediately.
-    if (_authService.isAuthenticated) {
-      await fetchProfile();
+  Future<void> init() => _initializing ??= _initialize();
+
+  Future<void> _initialize() async {
+    _restoring = true;
+    _restoreError = null;
+    _changed();
+    try {
+      await _authService.init();
+      if (_authService.isAuthenticated) await fetchProfile();
+    } catch (error) {
+      _restoreError = error.toString();
+      _initializing = null;
+    } finally {
+      _restoring = false;
+      _changed();
     }
-    notifyListeners();
   }
 
   @override
-  Future<Gt7UserProfile?> fetchProfile() async {
+  Future<Gt7UserProfile?> fetchProfile() => _fetching ??= _fetchProfile();
+
+  Future<Gt7UserProfile?> _fetchProfile() async {
     // Pulls the profile plus sport profile, race records and month history —
     // everything the profile screen renders.
-    await _apiService.fetchAll();
-    notifyListeners();
-    return _apiService.profile;
+    try {
+      final previousHistory = _apiService.statsHistory;
+      await _apiService.fetchAll();
+      if (_authService.isAuthenticated &&
+          (_apiService.error == null ||
+              !identical(previousHistory, _apiService.statsHistory))) {
+        statsFetchedAt = DateTime.now();
+      }
+      if (!_authService.isAuthenticated) _apiService.clear();
+      _changed();
+      return profile;
+    } finally {
+      _fetching = null;
+    }
   }
 
   @override
   Future<void> logout() async {
+    statsFetchedAt = null;
     await _authService.logout();
     _apiService.clear();
-    notifyListeners();
+    _changed();
   }
 
   /// Called after a successful WebView login to exchange the session cookie
@@ -87,7 +147,15 @@ class Gt7AuthRepositoryImpl extends Gt7AuthRepository {
     if (ok) {
       await fetchProfile();
     }
-    notifyListeners();
+    _changed();
     return ok;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _authService.removeListener(_changed);
+    _apiService.removeListener(_changed);
+    super.dispose();
   }
 }

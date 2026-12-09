@@ -1,3 +1,10 @@
+import 'package:gt7_companion/repositories/car_catalog.dart';
+import 'package:gt7_companion/repositories/wishlist_repository.dart';
+import 'package:gt7_companion/repositories/gt7_auth_repository.dart';
+import 'package:gt7_companion/repositories/telemetry_connection_repository.dart';
+import 'package:gt7_companion/services/console_discovery_service.dart';
+import 'package:gt7_companion/services/telemetry_service.dart';
+import 'toolbar_test.dart' show Auth, Api;
 import 'dart:convert';
 import 'dart:io';
 import 'package:auto_route/auto_route.dart';
@@ -105,7 +112,33 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (_) => WishlistRepository()..load()),
           ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider(create: (_) => TelemetryService()),
+          ChangeNotifierProvider(create: (_) => CarCatalog()),
+          Provider(
+            create: (_) => ConsoleDiscoveryService(),
+            dispose: (_, value) => value.dispose(),
+          ),
+          ChangeNotifierProvider(
+            create: (context) => TelemetryConnectionRepository(
+              context.read<AppSettingsService>(),
+              context.read<TelemetryService>(),
+              context.read<ConsoleDiscoveryService>(),
+            ),
+          ),
+          ChangeNotifierProvider(
+            create: (_) {
+              final auth = Auth();
+              final api = Api(auth);
+              addTearDown(() {
+                auth.dispose();
+                api.dispose();
+              });
+              return Gt7AuthRepositoryImpl(auth, api);
+            },
+          ),
+
           ChangeNotifierProvider.value(value: sound),
           ChangeNotifierProvider.value(value: music),
         ],
@@ -191,6 +224,7 @@ void main() {
       final settings = AppSettingsService(systemLocales: const [Locale('en')]);
       addTearDown(settings.dispose);
       await settings.load();
+      await settings.setAutoTelemetry(false);
       final router = RootStackRouter.build(
         routes: [
           AutoRoute(
@@ -198,7 +232,7 @@ void main() {
             page: PageInfo.builder(
               'Original',
               builder: (_, _) => const Scaffold(
-                appBar: AdaptiveNavBar(),
+                appBar: AdaptiveNavBar(topBar: true),
                 body: TextField(key: ValueKey('retained-field')),
               ),
             ),

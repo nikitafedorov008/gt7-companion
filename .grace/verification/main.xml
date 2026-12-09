@@ -188,6 +188,10 @@
     </V-M-SERVICE-GT7-AUTH>
 
     <V-M-SERVICE-GT7-API>
+      <TestFiles><File>test/gt7_profile_artwork_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/gt7_profile_artwork_test.dart</Command>
+      <Scenario kind="success">Official profile artwork derives public UGC filenames directly from current photo IDs and MD5(id + filename), matching observed avatar, cover and driver URLs.</Scenario>
+      <Scenario kind="failure">Hidden, absent or cleared photos never reuse stale artwork URLs.</Scenario>
       <Scenario kind="success">A successful call returns the decoded body and clears the error state.</Scenario>
       <Scenario kind="failure">A 401 triggers exactly one token refresh and one retry, then reports the error and invalidates the token.</Scenario>
     </V-M-SERVICE-GT7-API>
@@ -200,6 +204,9 @@
     </V-M-SERVICE-NETWORK-SCANNER>
 
     <V-M-REPO-GT7-AUTH>
+      <TestFiles><File>test/toolbar_test.dart</File><File>test/toolbar_player_stats_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test --no-pub test/toolbar_test.dart</Command>
+      <Scenario kind="success">Concurrent toolbar/profile initialization and refresh share one request. Account identity changes with profile updates and logout. Workout data uses the exact day and rejects missing or old-date history.</Scenario>
       <Scenario kind="success">A stored token restores a signed-in profile without a new login.</Scenario>
       <Scenario kind="failure">An expired token clears the session and reports signed-out rather than looping on refresh.</Scenario>
     </V-M-REPO-GT7-AUTH>
@@ -221,9 +228,9 @@
     <V-M-PAGE-WISHLIST><TestFiles><File>test/dealer_gt7_screens_test.dart</File></TestFiles><Command>.fvm/flutter_sdk/bin/flutter test test/dealer_gt7_screens_test.dart</Command><Scenario kind="success">Restored rotated-out cars open details, remove through the actual control and render a localized empty state.</Scenario><Scenario kind="failure">Missing catalogue metadata keeps a removable saved ID without inventing a sale price.</Scenario></V-M-PAGE-WISHLIST>
 
     <V-M-SHELL-HOME>
-      <TestFiles><File>test/service_menu_test.dart</File></TestFiles>
-      <Command>.fvm/flutter_sdk/bin/flutter test test/service_menu_test.dart</Command>
-      <Scenario kind="success">The home hub composes the telemetry panel, the daily races section and the service tile grid at phone and desktop widths.</Scenario>
+      <TestFiles><File>test/service_menu_test.dart</File><File>test/gt_news_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test --no-pub test/service_menu_test.dart test/gt_news_test.dart</Command>
+      <Scenario kind="success">The home hub composes three official news cards, the daily races section and the service tile grid at phone and desktop widths. News requests coalesce, cache by language and retain saved items on failure. Responsive offline news and an explicit English fallback are verified.</Scenario>
       <Scenario kind="failure">A section whose repository is still loading does not block the rest of the hub.</Scenario>
     </V-M-SHELL-HOME>
 
@@ -232,7 +239,7 @@
     </V-M-SHELL-TABS>
 
     <V-M-NAVBAR>
-      <TestFiles><File>test/adaptive_navbar_test.dart</File><File>test/window_navigation_safe_area_test.dart</File><File>test/app_settings_test.dart</File></TestFiles><Command>.fvm/flutter_sdk/bin/flutter test test/adaptive_navbar_test.dart</Command><Scenario kind="success">Native safe-area utility avoids macOS window controls exactly once, releases the reservation in fullscreen and leaves other platforms unchanged. Desktop navigation fits 320 through 1920 pixels and text scale 1.5 with all actions accessible. The navbar marks the active tab and switches it through TabsRouter.</Scenario>
+      <TestFiles><File>test/toolbar_test.dart</File><File>test/toolbar_player_stats_test.dart</File><File>test/adaptive_navbar_test.dart</File><File>test/window_navigation_safe_area_test.dart</File><File>test/app_settings_test.dart</File></TestFiles><Command>.fvm/flutter_sdk/bin/flutter test test/adaptive_navbar_test.dart</Command><Scenario kind="success">Native safe-area utility avoids macOS window controls exactly once, releases the reservation in fullscreen and leaves other platforms unchanged. Desktop navigation fits 320 through 1920 pixels and text scale 1.5 with all actions accessible. The global toolbar shows the current car, collector level and Daily Workout, keeps account identity in the GT menu, opens connection actions, and exposes My Page through the GT menu on desktop and phones.</Scenario>
       <Scenario kind="failure">When no TabsRouter is available the navbar falls back to popping back to the home route instead of throwing.</Scenario>
     </V-M-NAVBAR>
 
@@ -295,15 +302,19 @@
         <File>test/profile_bloc_test.dart</File>
         <File>test/profile_repository_test.dart</File>
         <File>test/gt7_stats_test.dart</File>
+        <File>test/profile_dashboard_test.dart</File>
+        <File>test/gt7_my_page_test.dart</File><File>test/gt7_profile_artwork_test.dart</File>
       </TestFiles>
-      <Command>flutter test test/profile_bloc_test.dart test/profile_repository_test.dart test/gt7_stats_test.dart</Command>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/profile_bloc_test.dart test/profile_repository_test.dart test/gt7_stats_test.dart test/profile_dashboard_test.dart test/gt7_my_page_test.dart test/gt7_profile_artwork_test.dart</Command>
       <Scenario kind="success">Profile loading moves through loading to a populated state, and stats parse from the enveloped API shape.</Scenario>
       <Scenario kind="failure">A failed profile fetch ends in an error state instead of an empty success.</Scenario>
+      <Scenario kind="success">My Page fits 320-1920 logical px in RU/EN at text scales 1 and 1.5; local Profile/Race Results navigation and close callbacks work. Default statistics are compact; Detailed statistics disclosure opens and closes without losing values or layout at every tested width and locale. Month selection never mutates current-month toolbar history.</Scenario>
+      <Scenario kind="failure">Historical failures preserve cached content; coalesced requests, late responses, logout and same-account return cannot leak stale monthly data.</Scenario>
     </V-M-FEATURE-PROFILE>
 
     <V-M-WIDGET-SERVICE-MENU>
-      <TestFiles><File>test/service_menu_test.dart</File></TestFiles>
-      <Command>.fvm/flutter_sdk/bin/flutter test test/service_menu_test.dart</Command>
+      <TestFiles><File>test/service_menu_test.dart</File><File>test/gt_news_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test --no-pub test/service_menu_test.dart test/gt_news_test.dart</Command>
       <Scenario kind="success">Service cards fit 320-1920 logical px at 1.0 and 1.5 text scale, retain equal row widths and stable artwork, invoke all five real controls and leave no reserved blank row.</Scenario>
     </V-M-WIDGET-SERVICE-MENU>
 

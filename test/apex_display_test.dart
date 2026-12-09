@@ -1,3 +1,10 @@
+import 'package:gt7_companion/repositories/car_catalog.dart';
+import 'package:gt7_companion/repositories/wishlist_repository.dart';
+import 'package:gt7_companion/repositories/gt7_auth_repository.dart';
+import 'package:gt7_companion/repositories/telemetry_connection_repository.dart';
+import 'package:gt7_companion/services/console_discovery_service.dart';
+import 'package:gt7_companion/services/telemetry_service.dart';
+import 'toolbar_test.dart' show Auth, Api;
 import 'package:gt7_companion/services/app_settings_service.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -249,7 +256,10 @@ void main() {
                 routes: const [HomeShellRoute(), WishlistPageRoute()],
                 builder: (context, child) {
                   tabs = AutoTabsRouter.of(context);
-                  return Scaffold(appBar: const AdaptiveNavBar(), body: child);
+                  return Scaffold(
+                    appBar: const AdaptiveNavBar(topBar: true),
+                    body: child,
+                  );
                 },
               ),
             ),
@@ -295,6 +305,32 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider.value(value: service),
+            ChangeNotifierProvider(create: (_) => AppSettingsService()),
+            ChangeNotifierProvider(create: (_) => TelemetryService()),
+            Provider(
+              create: (_) => ConsoleDiscoveryService(),
+              dispose: (_, value) => value.dispose(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) => TelemetryConnectionRepository(
+                context.read<AppSettingsService>(),
+                context.read<TelemetryService>(),
+                context.read<ConsoleDiscoveryService>(),
+              ),
+            ),
+            ChangeNotifierProvider(create: (_) => CarCatalog()),
+            ChangeNotifierProvider(create: (_) => WishlistRepository()..load()),
+            ChangeNotifierProvider(
+              create: (_) {
+                final auth = Auth();
+                final api = Api(auth);
+                addTearDown(() {
+                  auth.dispose();
+                  api.dispose();
+                });
+                return Gt7AuthRepositoryImpl(auth, api);
+              },
+            ),
             ChangeNotifierProvider(create: (_) => SoundService(enabled: false)),
             ChangeNotifierProvider(create: (_) => MusicService(enabled: false)),
           ],

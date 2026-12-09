@@ -10,7 +10,7 @@ import '../services/telemetry_service.dart';
 import '../widgets/home/service_menu.dart';
 import '../widgets/daily_races/daily_races_display.dart';
 import '../widgets/telemetry/telemetry_screen.dart';
-import '../widgets/telemetry/telemetry_panel.dart';
+import '../widgets/home/news_section.dart';
 
 @RoutePage()
 class HomePage extends StatefulWidget {
@@ -86,7 +86,7 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const TelemetryPanel(),
+                    const NewsSection(),
 
                     const SizedBox(height: 24),
                     Text(

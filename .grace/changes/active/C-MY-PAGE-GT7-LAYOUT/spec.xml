@@ -1,0 +1,23 @@
+<GraceChangeSpec graceVersion="4.0" status="approved"><C-MY-PAGE-GT7-LAYOUT>
+<Summary>Rebuild My Page in the official GT7 in-game layout using available authenticated profile and statistics sources.</Summary>
+<Goals><Goal>Reproduce the referenced game layout: left navigation rail, account/driver/cover area, rating row, About Me, marathon, monthly workout chart and grouped statistics.</Goal><Goal>Preserve available data and navigation while making unavailable integrations explicit.</Goal></Goals>
+<Constraints>
+<Constraint>Use the official manual myprofile/01 and screenshot i1e0zrvtIQyz5z.jpg as the visual target. Preserve the shared toolbar and existing native safe-area utilities.</Constraint>
+<Constraint>Use real profile artwork and available identity, level, experience, licence, DR/SR, lifetime counters and sport results. Do not invent next-level points, nested social activity counters or unavailable values. Use SVG for custom icons.</Constraint>
+<Constraint>Today's marathon uses current-day history and the 42.195 km target. Monthly chart supports previous/next month, daily distance, total, average and completion count. Exclude future months and future days from average denominators.</Constraint>
+<Constraint>Historical month selection must not overwrite the current-month history used by the toolbar. Isolate loading/error state and cached history by account and month, clear on logout and ignore superseded requests.</Constraint>
+<Constraint>Display correct km/L fuel-economy units and preserve duration hours above 99. Keep DG-Edge results as a labelled secondary section.</Constraint>
+<Constraint>Keep Profile local; clearly mark Notifications, News Feed, Milestones, Gallery and Friends as links to official GT7 pages until their local integrations exist. Provide usable close/back navigation and the existing sign-in flow.</Constraint>
+<Constraint>Adapt rail and columns for narrow phones; support RU/EN, text scaling and honest guest/loading/unavailable/error states. No new BLoC or service locator; preserve service/repository/widget separation.</Constraint>
+<Constraint>User refinement 2026-12-10: default statistics match the visible manual screenshot: Car Life, Driving, World Circuits and Credits earned. Remaining Gameplay, Social and Sport counters stay available in an initially collapsed Detailed statistics disclosure; preserve local race navigation and all data.</Constraint></Constraints>
+<NonGoals><NonGoal>Editing the in-game account, following/reporting users or implementing local copies of the gallery, activity feed, notification service and friends lists.</NonGoal><NonGoal>Changing the global toolbar design, telemetry protocol, dealer data or authentication credential storage.</NonGoal></NonGoals>
+<AcceptanceCriteria>
+<Criterion>Desktop My Page follows the official game's rail, header, ratings and multi-column dashboard structure with real data.</Criterion>
+<Criterion>Today's distance and monthly chart remain independent; missing responses never appear as fabricated zeros, and stale account responses cannot replace another account's data.</Criterion>
+<Criterion>All available lifetime and sport counters retain their verified meanings; fuel economy is km/L and duration formatting preserves full hours.</Criterion>
+<Criterion>Navigation links clearly identify external destinations. Guest sign-in, close, return and existing DG-Edge results remain usable.</Criterion>
+<Criterion>Layouts fit 320, 390, 844, 1280 and 1920 logical pixels at text scales 1 and 1.5 in Russian and English, with visible Mac/iPhone checks and explicit live-data verification limits.</Criterion>
+</AcceptanceCriteria>
+<AffectedAreas><M-FEATURE-PROFILE/><M-SERVICE-GT7-API/><M-REPO-GT7-AUTH/><M-LOCALIZATION/><M-DI-APPSCOPE/></AffectedAreas>
+<VerificationIntent><ExpectedCommand>Focused profile model/state, month isolation, navigation and responsive widget tests, changed-file Dart analysis and GRACE lint.</ExpectedCommand><ExpectedEvidence>Side-by-side comparison against the official screenshot, signed-in Mac profile inspection, visible iPhone layout and failure/logout/month-navigation evidence.</ExpectedEvidence></VerificationIntent>
+</C-MY-PAGE-GT7-LAYOUT></GraceChangeSpec>

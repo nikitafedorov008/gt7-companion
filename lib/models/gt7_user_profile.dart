@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:pointycastle/digests/md5.dart';
+
 /// GT7 user profile data from the official web API.
 ///
 /// Fetched via `POST web-api.gt7.game.gran-turismo.com/user/get_user_profile`
@@ -14,11 +18,31 @@ class Gt7UserProfile {
   final int driverPhotoId;
   final String userId;
 
-  /// Full image URLs (if scraped from the profile page HTML).
-  /// These contain the opaque hash that cannot be derived from photo IDs alone.
-  final String? avatarUrl;
-  final String? coverUrl;
-  final String? driverUrl;
+  final String? _avatarUrl, _coverUrl, _driverUrl;
+  final bool isHiddenAvatar, isHiddenCover, isHiddenDriver;
+
+  /// Same public UGC URL construction as the official companion app.js `eu`.
+  /// MD5 is an asset filename checksum, not authentication or encryption.
+  static String? artworkUrl(int id, int type, String filename) {
+    if (id <= 0) return null;
+    final digest = MD5Digest().process(
+      Uint8List.fromList(utf8.encode('$id$filename')),
+    );
+    final hash = digest
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return 'https://ugc.gt7.game.gran-turismo.com/$type/$id/${hash}_$filename';
+  }
+
+  String? get avatarUrl => isHiddenAvatar
+      ? null
+      : _avatarUrl ?? artworkUrl(avatarPhotoId, 22, 'avatar_x2.jpg');
+  String? get coverUrl => isHiddenCover
+      ? null
+      : _coverUrl ?? artworkUrl(coverPhotoId, 24, 'cover.jpg');
+  String? get driverUrl => isHiddenDriver
+      ? null
+      : _driverUrl ?? artworkUrl(driverPhotoId, 23, 'body.png');
 
   const Gt7UserProfile({
     required this.nickName,
@@ -31,10 +55,15 @@ class Gt7UserProfile {
     required this.coverPhotoId,
     required this.driverPhotoId,
     required this.userId,
-    this.avatarUrl,
-    this.coverUrl,
-    this.driverUrl,
-  });
+    String? avatarUrl,
+    String? coverUrl,
+    String? driverUrl,
+    this.isHiddenAvatar = false,
+    this.isHiddenCover = false,
+    this.isHiddenDriver = false,
+  }) : _avatarUrl = avatarUrl,
+       _coverUrl = coverUrl,
+       _driverUrl = driverUrl;
 
   factory Gt7UserProfile.fromJson(Map<String, dynamic> json) {
     final result = json['result'] as Map<String, dynamic>? ?? json;
@@ -49,6 +78,9 @@ class Gt7UserProfile {
       coverPhotoId: result['cover_photo_id'] as int? ?? 0,
       driverPhotoId: result['driver_photo_id'] as int? ?? 0,
       userId: result['user_id'] as String? ?? '',
+      isHiddenAvatar: result['is_hidden_avatar'] == true,
+      isHiddenCover: result['is_hidden_cover'] == true,
+      isHiddenDriver: result['is_hidden_driver'] == true,
       avatarUrl: result['avatar_url'] as String?,
       coverUrl: result['cover_url'] as String?,
       driverUrl: result['driver_url'] as String?,
@@ -66,6 +98,9 @@ class Gt7UserProfile {
     'cover_photo_id': coverPhotoId,
     'driver_photo_id': driverPhotoId,
     'user_id': userId,
+    'is_hidden_avatar': isHiddenAvatar,
+    'is_hidden_cover': isHiddenCover,
+    'is_hidden_driver': isHiddenDriver,
     if (avatarUrl != null) 'avatar_url': avatarUrl,
     if (coverUrl != null) 'cover_url': coverUrl,
     if (driverUrl != null) 'driver_url': driverUrl,

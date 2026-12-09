@@ -1,0 +1,16 @@
+# Toolbar player statistics verification — 2026-12-09
+
+- Implemented approved collector/workout toolbar; avatar, nickname and PSN identity moved into GT menu My Page. Native macOS 52-point height preserved.
+- Live signed-in Mac: actual account shows collector level 66, 99 138 points, 0.0 km today. Profile navigation and return home checked. Final screenshot: toolbar-workout-final.png in the chat visualization directory.
+- Original official runner acquired through pageAssets from https://www.gran-turismo.com/common/dist/gt7/companion/images/1778dc4bd6a9df6be67620d19b79f77c.png and bundled as assets/images/gt7_workout_runner.png following the user's explicit follow-up request. The source PNG is static; its gentle bob/tilt motion is native Flutter, while the progress ring is painted separately. This is not a frame-for-frame in-game running cycle.
+- Animation is isolated in a RepaintBoundary; the ring only repaints when progress/color changes. Runner movement, reduced motion and disabled TickerMode covered by tests. Foreground lifecycle stops animation and refreshes dated stats; a minute timer checks date/freshness and fetches at most once per 10 minutes, with shared concurrent refresh coalescing.
+- Workout uses exact history year/month/day and the official 42.195 km target; no monthly-total substitution. Missing/old-date history is unavailable, real zero is shown as zero. Collector points to next level are not invented.
+- 75 permanent focused tests passed (toolbar_player_stats, toolbar, adaptive_navbar). One additional temporary screenshot test passed and was removed; its Ahem-font image is not usable visual evidence. Signed-in responsive tests cover macOS and iOS, 320/390/844/1280 widths and text scales 1/1.5; existing shell tests additionally cover 1920 and both languages.
+- Running iPhone 17e hot-reloaded, guest layout visually checked and Device Hub selected/raised so the simulator is visible. The simulator has its own unauthenticated session; real-account narrow UI is covered by widget tests, not a simulator sign-in.
+- Changed-file Dart analysis: no issues. git diff --check: clean. GRACE selected final: zero errors; existing heuristic and overlapping active-bundle warnings remain. No commit, push or archival performed.
+- Previously identified profile fuel-consumption unit typo remains outside this toolbar change. Existing duration formatter deliberately preserves hours above 99, unlike the website's truncated display.
+
+## GT menu identity refinement — 2026-12-10
+Removed the duplicated ToolbarPlayerStats block from the GT menu My Page entry. Avatar, nickname, PSN ID, sign-in/retry and profile navigation remain; collector/workout statistics remain in the main toolbar. Visible signed-in Mac menu verified after hot reload: row height reduced from 114 to 66 logical px, with the real profile image/name and no duplicated rings.
+
+Dart MCP: 47 toolbar/player-statistics tests passed. Regression assertions cover absence of statistics inside the menu, preserved identity, and retained toolbar stats at 320/390/844/1280 widths, text scales 1/1.5, macOS/iOS variants. Targeted analysis: no issues. Tests await the drawer transition using bounded frames rather than pumpAndSettle because the runner intentionally animates continuously. No commit/push.

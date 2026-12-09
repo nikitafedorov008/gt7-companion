@@ -1,0 +1,32 @@
+<GraceChangeSpec graceVersion="4.0" status="approved">
+  <C-TOOLBAR-PLAYER-STATS>
+    <Summary>Replace toolbar player identity with authentic collector and Daily Workout statistics; present account identity in the GT popup menu.</Summary>
+    <Goals>
+      <Goal>Show collector level and Daily Workout in the GT7-style toolbar using the signed-in player's actual data.</Goal>
+      <Goal>Move avatar, nickname and PSN identity into the existing My Page entry in the GT menu.</Goal>
+    </Goals>
+    <Constraints>
+      <Constraint>Reuse shared authentication and GT7 API services. Read collector level and experience from stats and today's distance from the matching year, month and day in stats history. Never use monthly total as today's distance.</Constraint>
+      <Constraint>Use a pink collector ring and a separate Daily Workout circle with an animated running silhouette and progress towards 42.195 km. Animate locally without refetching profile or rebuilding the entire toolbar per animation frame; honor reduced motion and pause when not visible.</Constraint>
+      <Constraint>Do not invent points to next collector level when the API does not provide a verified threshold. Distinguish loading, unavailable, stale and signed-out data from a genuine zero distance.</Constraint>
+      <Constraint>Keep macOS toolbar height and native window-control inset; preserve existing car, connection and navigation behavior and application localization.</Constraint>
+      <Constraint>Use a compact layout on phones; the GT menu contains avatar, nickname and PSN ID without duplicating toolbar statistics; detailed statistics remain on My Page; keep the My Page navigation and sign-in action accessible.</Constraint>
+      <Constraint>Refresh workout data when returning to the foreground or crossing a date boundary, coalescing requests and preserving session state.</Constraint>
+    </Constraints>
+    <NonGoals>
+      <NonGoal>Recreating credits balance, awarding in-game workout prizes, or changing the user's GT7 profile.</NonGoal>
+      <NonGoal>Redesigning the full profile screen or copying the official website's truncation of hours above 99.</NonGoal>
+    </NonGoals>
+    <AcceptanceCriteria>
+      <Criterion>A signed-in desktop toolbar shows actual collector level and today's distance instead of avatar and nickname; My Page in the GT menu shows that identity and opens the existing profile.</Criterion>
+      <Criterion>Guests can sign in through the menu; logout clears statistics and identity.</Criterion>
+      <Criterion>Tests cover day indexing, month changes, missing or stale data, workout progress clamping, and reduced motion.</Criterion>
+      <Criterion>Verify the signed-in Mac application and narrow layout without overflow at text scales 1 and 1.5.</Criterion>
+    </AcceptanceCriteria>
+    <AffectedAreas><M-NAVBAR /><M-FEATURE-PROFILE /><M-REPO-GT7-AUTH /><M-LOCALIZATION /></AffectedAreas>
+    <VerificationIntent>
+      <ExpectedCommand>Focused toolbar and profile tests, changed-file analysis and GRACE lint.</ExpectedCommand>
+      <ExpectedEvidence>Visible Mac toolbar and GT menu with real profile statistics, narrow layout, and running animation with reduced-motion behavior.</ExpectedEvidence>
+    </VerificationIntent>
+  </C-TOOLBAR-PLAYER-STATS>
+</GraceChangeSpec>

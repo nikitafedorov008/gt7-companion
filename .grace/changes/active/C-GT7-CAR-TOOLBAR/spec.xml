@@ -1,0 +1,44 @@
+<GraceChangeSpec graceVersion="4.0" status="approved">
+  <C-GT7-CAR-TOOLBAR>
+    <Summary>Move live-car identity and console connection into a GT7-style global toolbar and replace the home telemetry panel with official Gran Turismo news.</Summary>
+    <Goals>
+      <Goal>Use the GT7 World Map toolbar as the visual reference, with a compact GT menu, car photograph and model, catalogue specifications, PP and connection status.</Goal>
+      <Goal>Provide connect, searching, waiting for telemetry, live recognized car, unknown car, stale telemetry and connection failure states in the global shell.</Goal>
+      <Goal>Replace the home telemetry connection panel with the three latest official Gran Turismo news cards.</Goal>
+      <Goal>Move profile navigation into the GT popup menu and replace the toolbar Profile button with a live player identity block.</Goal>
+    </Goals>
+    <Constraints>
+      <Constraint>Reuse TelemetryConnectionRepository, existing console discovery, connection preferences, demo mode, connection dialog and HUD route.</Constraint>
+      <Constraint>Resolve car identity by exact telemetry carId through the existing catalogue and local artwork. Catalogue power, weight, drivetrain, aspiration and PP describe the base car. Label these as catalogue values in details.</Constraint>
+      <Constraint>Show a neutral vehicle placeholder for unknown IDs or missing artwork, preserve usable connection controls and clear stale live state when packets stop.</Constraint>
+      <Constraint>Use the existing macOS window safe-area utility and System/RU/EN settings. On phones provide a compact upper car strip above the content and retain the existing bottom navigation.</Constraint>
+      <Constraint>Keep packet-rate updates scoped to the car/status area. Rebuild car identity only when car or connection state changes.</Constraint>
+      <Constraint>Reuse the existing authenticated profile repository and login flow. The player block observes loaded profile data, updates after sign-in or refresh, and clears on logout. Use the actual avatar URL, nickname or PSN ID, and country where available. Retrieve profile data once through shared initialization and coalesce concurrent refresh requests.</Constraint>
+      <Constraint>The GT menu exposes My Page on desktop and mobile. The toolbar player block displays identity; a guest placeholder offers sign-in. While profile loading is active show a loading state. If an authenticated profile fetch fails, offer retry using the existing session.</Constraint>
+      <Constraint>Read news from the public official Gran Turismo news listing, retain the previous successful snapshot on refresh failure, show its timestamp, and open the official article in the system browser.</Constraint>
+      <Constraint>Use the chosen application language for the official news locale where available, with an explicit English fallback. Refresh on initial load and foreground return when the cache is older than 30 minutes. Limit visible news to three entries.</Constraint>
+    </Constraints>
+    <NonGoals>
+      <NonGoal>Editing the in-game selected car, exposing garage inventory or deriving current tuning from catalogue specifications.</NonGoal>
+      <NonGoal>Recreating game credits, collector level or daily workout counters.</NonGoal>
+      <NonGoal>Building an in-app full news reader, push notifications or a separate backend.</NonGoal>
+    </NonGoals>
+    <AcceptanceCriteria>
+      <Criterion>The car block opens the HUD when current telemetry exists and offers console connection when disconnected. A secondary control exposes connection settings, discovery, demo and disconnect actions.</Criterion>
+      <Criterion>Recognized cars show local art, model and a compact specifications/PP row at wide sizes. Unknown cars show their received ID and a neutral silhouette.</Criterion>
+      <Criterion>At phone widths the car name and connection action remain readable and tappable, with supplementary specifications in the car/connection sheet.</Criterion>
+      <Criterion>The home page contains the official news section in place of TelemetryPanel and retains services and daily races.</Criterion>
+      <Criterion>The GT popup menu contains My Page and reaches the existing profile screen. The previous standalone Profile navigation button is replaced by the player block, including mobile navigation placement.</Criterion>
+      <Criterion>A loaded profile populates the toolbar with available actual identity fields. Missing avatar artwork falls back to a person silhouette. Guests see Sign in, and sign-in, refresh failure and logout produce the correct visible state without restarting the application.</Criterion>
+      <Criterion>News cards show actual source titles, publication dates and available thumbnails. An offline first launch shows an honest empty state with retry, while cached news remains readable without a network.</Criterion>
+      <Criterion>Desktop and mobile layouts fit 320, 390, 844, 1280 and 1920 logical-pixel widths with text scale 1 and 1.5 in Russian and English.</Criterion>
+    </AcceptanceCriteria>
+    <AffectedAreas>
+      <M-NAVBAR /><M-SHELL-TABS /><M-SHELL-HOME /><M-WIDGET-TELEMETRY /><M-REPO-GT7-AUTH /><M-FEATURE-PROFILE /><M-DI-APPSCOPE /><M-LOCALIZATION />
+    </AffectedAreas>
+    <VerificationIntent>
+      <ExpectedCommand>Focused connection/navigation tests, responsive widget checks, news parser/cache failure tests, changed-file analysis and GRACE lint.</ExpectedCommand>
+      <ExpectedEvidence>Visible Mac and iPhone checks of connected, disconnected and unknown-car states, safe areas, HUD access, official news refresh and offline cache. Live-console verification is recorded separately from demo verification.</ExpectedEvidence>
+    </VerificationIntent>
+  </C-GT7-CAR-TOOLBAR>
+</GraceChangeSpec>

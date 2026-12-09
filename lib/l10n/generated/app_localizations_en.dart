@@ -2049,4 +2049,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get telemetryLapGap => 'Gap (s)';
+
+  @override
+  String get toolbarConnect => 'Connect PlayStation';
+
+  @override
+  String get toolbarSignalLost => 'Signal lost';
+
+  @override
+  String get toolbarLive => 'Connected · Open HUD';
+
+  @override
+  String get toolbarConnection => 'Connection';
+
+  @override
+  String get toolbarBaseSpecs => 'Base model specifications';
+
+  @override
+  String get toolbarSignIn => 'Sign in';
+
+  @override
+  String get toolbarProfileRetry => 'Retry profile loading';
+
+  @override
+  String get toolbarMyPage => 'My Page';
+
+  @override
+  String get newsTitle => 'Gran Turismo News';
+
+  @override
+  String get newsEmpty => 'News could not be loaded.';
+
+  @override
+  String get newsRetry => 'Try again';
+
+  @override
+  String get newsCached => 'Saved news · Refresh failed';
+
+  @override
+  String get newsEnglish => 'News in English';
+
+  @override
+  String get newsUpdated => 'Updated';
+
+  @override
+  String get toolbarConnectShort => 'Connect';
+
+  @override
+  String get myPageTitle => 'My Page';
+
+  @override
+  String get myPageNotifications => 'Notifications';
+
+  @override
+  String get myPageFeed => 'News Feed';
+
+  @override
+  String get myPageMilestones => 'Milestones';
+
+  @override
+  String get myPageFriends => 'Friends';
+
+  @override
+  String get myPageWebsite => 'On the GT7 website';
+
+  @override
+  String get myPagePlayerProfile => 'Player Profile';
+
+  @override
+  String get myPageMarathon => 'Driving Marathon';
+
+  @override
+  String get myPageTarget => 'Target: 42.195 km';
+
+  @override
+  String get myPageCompleted => 'Driving Marathon Completed';
+
+  @override
+  String get myPageWorkout => 'Daily Workout';
+
+  @override
+  String get myPageTotal => 'Total';
+
+  @override
+  String get myPageAverage => 'Average per day';
+
+  @override
+  String get myPageCompletions => 'Marathons completed';
+
+  @override
+  String get myPageHistoryError => 'Could not update this month.';
+
+  @override
+  String get myPageUnavailable => 'Data unavailable';
+
+  @override
+  String get myPageKm => 'km';
+
+  @override
+  String get myPageRetry => 'Retry';
+
+  @override
+  String get myPageRefresh => 'Refresh profile';
+
+  @override
+  String get myPagePrevious => 'Previous month';
+
+  @override
+  String get myPageNext => 'Next month';
+
+  @override
+  String get myPageOpenError => 'Could not open the official page.';
+
+  @override
+  String get myPageDgEdge => 'Race results · DG-Edge';
+
+  @override
+  String get myPageNoAbout => 'No introduction yet.';
+
+  @override
+  String get myPageKmPerLitre => 'km/L';
+
+  @override
+  String get myPageRaceResults => 'Race results';
+
+  @override
+  String get myPageDetailedStats => 'Detailed statistics';
+
+  @override
+  String get myPageDetailedStatsHint => 'Gameplay, social and Sport statistics';
 }

@@ -1,4 +1,5 @@
 import '../gt_loading_indicator.dart';
+import '../home/toolbar_car.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -12,7 +13,8 @@ import 'telemetry_connection_dialog.dart';
 /// Compact home entry. Protocol, freshness and automatic work belong to the
 /// connection repository; only explicit user actions open the instruments.
 class TelemetryPanel extends StatefulWidget {
-  const TelemetryPanel({super.key});
+  const TelemetryPanel({super.key, this.toolbar = false});
+  final bool toolbar;
   @override
   State<TelemetryPanel> createState() => _TelemetryPanelState();
 }
@@ -82,8 +84,47 @@ class _TelemetryPanelState extends State<TelemetryPanel> {
     await _perform(() => repo.connectManual(candidate, name: name));
   }
 
+  void _open() {
+    final repo = context.read<TelemetryConnectionRepository>();
+    if (repo.phase == ConnectionPhase.live ||
+        repo.phase == ConnectionPhase.demo) {
+      context.tabsRouter.setActiveIndex(3);
+    } else if (repo.phase == ConnectionPhase.choose) {
+      _choose(repo);
+    } else if (repo.phase == ConnectionPhase.searching ||
+        repo.phase == ConnectionPhase.waiting) {
+      _configure();
+    } else {
+      _configure(connect: true);
+    }
+  }
+
+  Future<void> _action(String value) async {
+    final repo = context.read<TelemetryConnectionRepository>();
+    if (value == 'manual') await _configure(connect: true);
+    if (value == 'search') await _perform(() => repo.search(explicit: true));
+    if (value == 'disconnect') await _perform(repo.disconnect);
+    if (value == 'demo' && mounted) {
+      final tabs = context.tabsRouter;
+      await _perform(repo.startDemo);
+      if (mounted) tabs.setActiveIndex(3);
+    }
+  }
+
   @override
-  Widget build(
+  Widget build(BuildContext context) {
+    if (widget.toolbar) {
+      return ToolbarCar(
+        onOpen: _open,
+        onSettings: _configure,
+        onAction: _action,
+        busy: _busy,
+      );
+    }
+    return _legacy(context);
+  }
+
+  Widget _legacy(
     BuildContext context,
   ) => Consumer3<TelemetryConnectionRepository, TelemetryService, CarCatalog>(
     builder: (context, repo, service, catalog, _) {
@@ -307,22 +348,7 @@ class _TelemetryPanelState extends State<TelemetryPanel> {
                   key: const ValueKey('telemetry-more'),
                   tooltip: l10n.telemetryMore,
                   enabled: !_busy,
-                  onSelected: (value) async {
-                    if (value == 'manual') {
-                      await _configure(connect: true);
-                    }
-                    if (value == 'search') {
-                      await repo.search(explicit: true);
-                    }
-                    if (value == 'disconnect') {
-                      await _perform(repo.disconnect);
-                    }
-                    if (value == 'demo') {
-                      final tabs = context.tabsRouter;
-                      await _perform(repo.startDemo);
-                      if (mounted) tabs.setActiveIndex(3);
-                    }
-                  },
+                  onSelected: _action,
                   itemBuilder: (_) => [
                     PopupMenuItem(value: 'demo', child: Text(l10n.uiDemo)),
                     PopupMenuItem(

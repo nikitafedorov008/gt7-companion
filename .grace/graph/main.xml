@@ -194,22 +194,26 @@
     </M-PAGE-WISHLIST>
 
     <M-SHELL-HOME>
-      <Summary>(UI_COMPONENT) Home hub: telemetry panel, daily races and the responsive four-service menu.</Summary>
+      <Summary>(UI_COMPONENT) Home hub: official localized Gran Turismo news with a persistent per-language cache, daily races and the responsive service menu.</Summary>
       <Path>lib/pages/home_page.dart</Path>
+      <Path>lib/widgets/home/news_section.dart</Path>
+      <Path>lib/models/gt_news.dart</Path>
+      <Path>lib/services/gt_news_service.dart</Path>
+      <Path>lib/repositories/gt_news_repository.dart</Path>
       <M-WIDGET-TELEMETRY />
       <M-WIDGET-DAILY />
       <M-WIDGET-SERVICE-MENU />
     </M-SHELL-HOME>
 
     <M-SHELL-TABS>
-      <Summary>(UI_COMPONENT) Bottom tab shell (home, wishlist, profile, telemetry) built on AutoTabsRouter.</Summary>
+      <Summary>(UI_COMPONENT) Shared toolbar and cached AutoTabsRouter sections; phone bottom navigation exposes home, wishlist and telemetry, with My Page in the GT menu.</Summary>
       <Path>lib/widgets/nested_widget.dart</Path>
       <M-NAVBAR />
     </M-SHELL-TABS>
 
     <M-NAVBAR>
-      <Summary>(UI_COMPONENT) Responsive navigation bar that switches tabs and falls back to a route pop when tabs are unavailable.</Summary>
-      <Path>lib/widgets/adaptive_navbar.dart</Path><Path>lib/widgets/window_navigation_safe_area.dart</Path><M-SETTINGS/><M-LOCALIZATION/>
+      <Summary>(UI_COMPONENT) GT-style global toolbar with catalogue car artwork, connection actions, live/unknown/guest/stale states, authenticated collector level and dated Daily Workout with an isolated original-asset runner, GT menu account identity and profile navigation, and responsive safe areas.</Summary>
+      <Path>lib/widgets/adaptive_navbar.dart</Path><Path>lib/widgets/window_navigation_safe_area.dart</Path><Path>lib/widgets/home/toolbar_car.dart</Path><Path>lib/widgets/home/toolbar_player.dart</Path><Path>lib/widgets/home/toolbar_player_stats.dart</Path><M-SETTINGS/><M-LOCALIZATION/>
     </M-NAVBAR>
 
     <M-SETTINGS><Summary>(UI_COMPONENT) Persisted System/RU/EN language, shared automatic telemetry preference and confirmed console address, GT7 category settings and existing audio controls.</Summary><Path>lib/services/app_settings_service.dart</Path><Path>lib/widgets/settings/settings_display.dart</Path><M-LOCALIZATION/><M-SOUND/></M-SETTINGS>
@@ -252,7 +256,13 @@
 
     <!-- Profile feature (written by another author; kept in the projection for completeness). -->
     <M-FEATURE-PROFILE>
-      <Summary>(CORE_LOGIC) Player profile loading through BLoC over the auth repository, including stats history models.</Summary>
+      <Summary>(UI_COMPONENT) Native game-layout My Page with account artwork, ratings, marathon and independent account/month history; local Race Results section retains DG-Edge BLoC data.</Summary>
+      <Path>lib/pages/profile_page.dart</Path>
+      <Path>lib/widgets/profile/gt7_my_page.dart</Path>
+      <Path>lib/widgets/profile/gt7_stats_panel.dart</Path>
+      <Path>lib/widgets/profile/workout_panel.dart</Path>
+      <Path>lib/repositories/profile_dashboard_repository.dart</Path>
+      <Path>lib/models/gt7_user_profile.dart</Path>
       <Path>lib/blocs/profile/profile_bloc.dart</Path>
       <M-REPO-GT7-AUTH />
     </M-FEATURE-PROFILE>

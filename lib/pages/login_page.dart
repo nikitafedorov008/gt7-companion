@@ -11,7 +11,6 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:provider/provider.dart';
 
 import '../repositories/gt7_auth_repository.dart';
-import '../services/gt7_api_service.dart';
 import '../services/gt7_auth_trace.dart';
 
 /// Full-screen page with an embedded WebView for PSN login.
@@ -411,19 +410,8 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     if (ok) {
-      setState(() => _status = 'Loading profile images…');
-
-      final apiService = context.read<Gt7ApiService>();
-      _trace.log(TraceKind.dom, 'scraping profile page for image URLs', {
-        'profile': apiService.profile?.toString(),
-      });
-      await apiService.scrapeImageUrls(_webViewController!);
-      _trace.log(TraceKind.dom, 'scrape finished', {
-        'avatarUrl': apiService.profile?.avatarUrl,
-        'coverUrl': apiService.profile?.coverUrl,
-        'driverUrl': apiService.profile?.driverUrl,
-      });
-
+      // Profile artwork URLs are derived directly from official photo IDs;
+      // no navigation or arbitrary WebView render delay is required.
       if (!mounted) return;
       setState(() => _status = 'Success! Redirecting…');
       await Future<void>.delayed(const Duration(milliseconds: 500));

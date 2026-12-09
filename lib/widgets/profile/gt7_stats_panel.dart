@@ -1,5 +1,6 @@
 import 'package:gt7_companion/l10n/ui_messages.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../models/gt7_sport_race_stats.dart';
 import '../../models/gt7_stats.dart';
@@ -18,15 +19,16 @@ const Color _gt7CollectionAccent = Color(0xFFFF3B77);
 /// so the sections here are the API's own structure rather than a re-grouping
 /// of it. Each block is a heading on the left, a rule, and label/value rows.
 ///
-/// Labels are in English to match the rest of the app; the site renders the
-/// same fields in the viewer's language.
+/// Labels and value units follow the application locale.
 class Gt7StatsPanel extends StatelessWidget {
   const Gt7StatsPanel({
     required this.stats,
     this.sportRaces = const [],
+    this.gameLayout = false,
     super.key,
   });
 
+  final bool gameLayout;
   final Gt7Stats stats;
   final List<Gt7SportRaceStats> sportRaces;
 
@@ -40,16 +42,60 @@ class Gt7StatsPanel extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surface.withValues(alpha: .75),
+        border: Border.all(
+          color: theme.colorScheme.onSurface.withValues(alpha: .12),
+        ),
+        borderRadius: BorderRadius.circular(4),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final twoColumn = constraints.maxWidth >= _twoColumnBreakpoint;
-          return twoColumn
-              ? _buildTwoColumns(sections)
-              : _buildSingleColumn(sections);
+          final twoColumn =
+              !gameLayout && constraints.maxWidth >= _twoColumnBreakpoint;
+          if (!gameLayout) {
+            return twoColumn
+                ? _buildTwoColumns(sections)
+                : _buildSingleColumn(sections);
+          }
+          // The manual screenshot shows these first four blocks. Preserve the
+          // rest behind an explicit disclosure instead of lengthening this view.
+          final primary = [
+            ...sections.take(3),
+            _Section(sections[3].title, sections[3].rows.take(1).toList()),
+          ];
+          final detailed = [
+            _Section(sections[3].title, sections[3].rows.skip(1).toList()),
+            ...sections.skip(4),
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildSingleColumn(primary),
+              const _SectionDivider(),
+              ExpansionTile(
+                key: const ValueKey('profile-extra-statistics'),
+                tilePadding: const EdgeInsets.symmetric(vertical: 8),
+                childrenPadding: EdgeInsets.zero,
+                iconColor: _gt7StatAccent,
+                collapsedIconColor: _gt7StatAccent,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text(
+                  context.l10n.myPageDetailedStats,
+                  key: const ValueKey('profile-extra-toggle'),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: _gt7StatAccent,
+                  ),
+                ),
+                subtitle: Text(
+                  context.l10n.myPageDetailedStatsHint,
+                  style: theme.textTheme.bodySmall,
+                ),
+                children: [_buildSingleColumn(detailed)],
+              ),
+            ],
+          );
         },
       ),
     );
@@ -120,7 +166,7 @@ class Gt7StatsPanel extends StatelessWidget {
         ('Fuel used', gt7Litres(driving.totalFuelConsumption)),
         (
           'Average consumption',
-          '${gt7Thousandths(driving.averageFuelConsumption)} L/km',
+          '${gt7Thousandths(driving.averageFuelConsumption)} km/L',
         ),
       ]),
       _Section('GT World', [
@@ -181,38 +227,59 @@ class _SectionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    final title = context.tr(section.title);
+    final heading = Align(
+      alignment: Alignment.topLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topLeft,
+        child: Text(
+          section.title == 'Car Life' &&
+                  Localizations.localeOf(context).languageCode == 'ru'
+              ? title.replaceFirst(' ', '\n')
+              : title,
+          softWrap: false,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: _gt7StatAccent,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+    final rows = Column(
+      children: [
+        for (final (label, value) in section.rows)
+          _StatRow(label: label, value: value),
+      ],
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: _headingWidth,
-            child: Text(
-              context.tr(section.title),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: _gt7StatAccent,
-                fontWeight: FontWeight.w700,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          if (bounds.maxWidth < 360 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [heading, const SizedBox(height: 8), rows],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: bounds.maxWidth >= 520 ? _headingWidth : 114,
+                child: heading,
               ),
-            ),
-          ),
-          Container(
-            width: 2,
-            // Matches the row block so the rule reads as a bracket around the
-            // values rather than a full-height column separator.
-            height: section.rows.length * 32,
-            color: _gt7StatAccent.withValues(alpha: 0.55),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              children: [
-                for (final (label, value) in section.rows)
-                  _StatRow(label: label, value: value),
-              ],
-            ),
-          ),
-        ],
+              Container(
+                width: 1,
+                height: section.rows.length * 32,
+                color: _gt7StatAccent.withValues(alpha: .55),
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: rows),
+            ],
+          );
+        },
       ),
     );
   }
@@ -226,11 +293,13 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      height: 32,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               context.tr(label),
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -239,11 +308,15 @@ class _StatRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text(
-            context.tr(value),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: _gt7StatAccent,
-              fontWeight: FontWeight.w600,
+          Expanded(
+            flex: 2,
+            child: Text(
+              context.tr(value),
+              textAlign: TextAlign.right,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: _gt7StatAccent,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -324,15 +397,25 @@ class Gt7RatingRow extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surface.withValues(alpha: .25),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Four across is unreadable on a phone; two rows of two is how the
           // site behaves at narrow widths too.
-          if (constraints.maxWidth < 560) {
+          if (constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
+              400) {
+            return Column(
+              children: [
+                for (var i = 0; i < tiles.length; i++) ...[
+                  if (i > 0) const Divider(height: 24),
+                  tiles[i],
+                ],
+              ],
+            );
+          }
+          if (constraints.maxWidth < 760) {
             return Column(
               children: [
                 IntrinsicHeight(
@@ -404,7 +487,7 @@ class _RatingTile extends StatelessWidget {
               children: [
                 Text(
                   context.tr(label),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -432,9 +515,7 @@ class _RatingTile extends StatelessWidget {
                       backgroundColor: theme.colorScheme.onSurface.withValues(
                         alpha: 0.12,
                       ),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        theme.colorScheme.primary,
-                      ),
+                      valueColor: AlwaysStoppedAnimation<Color>(_gt7StatAccent),
                     ),
                   ),
                 ],
@@ -479,71 +560,47 @@ class _LicenceBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 46,
-      height: 46,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF9B5CF6), Color(0xFF5B32C9)],
-        ),
-      ),
-      child: Text(
-        context.tr(license ?? '—'),
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-/// Ring with the rating abbreviation inside, filled to [ratio] when known.
-class _RatingGauge extends StatelessWidget {
-  const _RatingGauge({
-    required this.text,
-    required this.ratio,
-    required this.color,
-  });
-
-  final String text;
-  final double? ratio;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return SizedBox(
       width: 46,
       height: 46,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          SizedBox.expand(
-            child: CircularProgressIndicator(
-              value: ratio?.clamp(0.0, 1.0) ?? 1.0,
-              strokeWidth: 2,
-              backgroundColor: theme.colorScheme.onSurface.withValues(
-                alpha: 0.12,
-              ),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          ),
+          SvgPicture.asset('assets/images/profile_license.svg'),
           Text(
-            context.tr(text),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
+            license ?? '—',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _RatingGauge extends StatelessWidget {
+  const _RatingGauge({
+    required this.text,
+    required this.ratio,
+    required this.color,
+  });
+  final String text;
+  final double? ratio;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 46,
+    height: 46,
+    child: SvgPicture.asset(
+      'assets/images/profile_${text.toLowerCase()}.svg',
+      colorFilter: ColorFilter.mode(
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: .65),
+        BlendMode.srcIn,
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------

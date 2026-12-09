@@ -2066,4 +2066,134 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get telemetryLapGap => 'Отставание (с)';
+
+  @override
+  String get toolbarConnect => 'Подключить PlayStation';
+
+  @override
+  String get toolbarSignalLost => 'Сигнал потерян';
+
+  @override
+  String get toolbarLive => 'Подключено · Открыть HUD';
+
+  @override
+  String get toolbarConnection => 'Подключение';
+
+  @override
+  String get toolbarBaseSpecs => 'Характеристики базовой модели';
+
+  @override
+  String get toolbarSignIn => 'Войти';
+
+  @override
+  String get toolbarProfileRetry => 'Повторить загрузку профиля';
+
+  @override
+  String get toolbarMyPage => 'Моя страница';
+
+  @override
+  String get newsTitle => 'Новости Gran Turismo';
+
+  @override
+  String get newsEmpty => 'Не удалось загрузить новости.';
+
+  @override
+  String get newsRetry => 'Повторить';
+
+  @override
+  String get newsCached => 'Сохранённые новости · Ошибка обновления';
+
+  @override
+  String get newsEnglish => 'Новости на английском';
+
+  @override
+  String get newsUpdated => 'Обновлено';
+
+  @override
+  String get toolbarConnectShort => 'Подключить';
+
+  @override
+  String get myPageTitle => 'Моя страница';
+
+  @override
+  String get myPageNotifications => 'Уведомления';
+
+  @override
+  String get myPageFeed => 'Лента';
+
+  @override
+  String get myPageMilestones => 'Достижения';
+
+  @override
+  String get myPageFriends => 'Друзья';
+
+  @override
+  String get myPageWebsite => 'На сайте GT7';
+
+  @override
+  String get myPagePlayerProfile => 'Профиль игрока';
+
+  @override
+  String get myPageMarathon => 'Ежедневный марафон';
+
+  @override
+  String get myPageTarget => 'Цель: 42,195 км';
+
+  @override
+  String get myPageCompleted => 'Марафон пройден';
+
+  @override
+  String get myPageWorkout => 'Ежедневный пробег';
+
+  @override
+  String get myPageTotal => 'Всего';
+
+  @override
+  String get myPageAverage => 'В среднем за день';
+
+  @override
+  String get myPageCompletions => 'Пройдено марафонов';
+
+  @override
+  String get myPageHistoryError => 'Не удалось обновить данные за месяц.';
+
+  @override
+  String get myPageUnavailable => 'Данные недоступны';
+
+  @override
+  String get myPageKm => 'км';
+
+  @override
+  String get myPageRetry => 'Повторить';
+
+  @override
+  String get myPageRefresh => 'Обновить профиль';
+
+  @override
+  String get myPagePrevious => 'Предыдущий месяц';
+
+  @override
+  String get myPageNext => 'Следующий месяц';
+
+  @override
+  String get myPageOpenError => 'Не удалось открыть официальную страницу.';
+
+  @override
+  String get myPageDgEdge => 'Результаты заездов · DG-Edge';
+
+  @override
+  String get myPageNoAbout => 'Описание пока не добавлено.';
+
+  @override
+  String get myPageKmPerLitre => 'км/л';
+
+  @override
+  String get myPageRaceResults => 'Результаты гонок';
+
+  @override
+  String get myPageDetailedStats => 'Подробная статистика';
+
+  @override
+  String get myPageDetailedStatsHint =>
+      'Игровые, социальные и спортивные показатели';
 }

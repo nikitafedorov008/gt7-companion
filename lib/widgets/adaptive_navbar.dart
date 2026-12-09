@@ -7,6 +7,9 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'window_navigation_safe_area.dart';
+import 'home/toolbar_player.dart';
+import 'home/toolbar_favorites.dart';
+import 'telemetry/telemetry_panel.dart';
 import '../models/sfx.dart';
 import '../router/app_router.dart';
 import '../services/sound_service.dart';
@@ -16,30 +19,21 @@ import '../services/music_service.dart';
 /// - Desktop / Web: renders a top navigation bar.
 /// - Mobile (iOS/Android): renders a bottom navigation bar with a centered circular button.
 class AdaptiveNavBar extends StatelessWidget implements PreferredSizeWidget {
-  const AdaptiveNavBar({super.key});
+  const AdaptiveNavBar({super.key, this.topBar = false});
+  final bool topBar;
 
-  static const double _kMobileBarHeight = 80.0;
-  static const double _kDesktopBarHeight = 72.0;
-  // Matches macos_ui toolbar height (keeps navbar visually aligned with Macos
-  // toolbar). If macos_ui exposes a public constant in future, prefer that.
-  static const double _kMacosToolbarHeight =
-      56.0; // TODO: replace with macos_ui constant
+  /// Regular macOS toolbar height, matching macos_ui's ToolBar default.
+  static double heightFor(BuildContext context) =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS
+      ? 52
+      : MediaQuery.textScalerOf(context).scale(1) > 1.3
+      ? 88
+      : 72;
 
-  bool get _isMobile {
-    if (kIsWeb) return false;
-    final p = defaultTargetPlatform;
-    return p == TargetPlatform.iOS || p == TargetPlatform.android;
-  }
-
-  double _effectiveHeightForPlatform() {
-    if (kIsWeb) return _kDesktopBarHeight;
-    final p = defaultTargetPlatform;
-    if (p == TargetPlatform.macOS) return _kMacosToolbarHeight;
-    if (p == TargetPlatform.iOS || p == TargetPlatform.android) {
-      return _kMobileBarHeight;
-    }
-    return _kDesktopBarHeight;
-  }
+  bool get _isMobile =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
 
   void _goHome(BuildContext context) {
     // Prefer tab switching when we're inside a TabsRouter; fallback to push/pop.
@@ -146,6 +140,10 @@ class AdaptiveNavBar extends StatelessWidget implements PreferredSizeWidget {
                     height: 1,
                     color: theme.colorScheme.onSurface.withValues(alpha: .08),
                   ),
+                  ToolbarPlayer(
+                    inMenu: true,
+                    onProfile: () => Navigator.of(dialogContext).pop('profile'),
+                  ),
                   InkWell(
                     key: const ValueKey('gt-menu-settings'),
                     onTap: () => Navigator.of(dialogContext).pop('settings'),
@@ -165,6 +163,7 @@ class AdaptiveNavBar extends StatelessWidget implements PreferredSizeWidget {
                     height: 1,
                     color: theme.colorScheme.onSurface.withValues(alpha: .08),
                   ),
+                  const _AudioMenu(),
                   InkWell(
                     key: const ValueKey('gt-menu-apex'),
                     onTap: () => Navigator.of(dialogContext).pop('apex'),
@@ -216,6 +215,7 @@ class AdaptiveNavBar extends StatelessWidget implements PreferredSizeWidget {
     );
     if (!context.mounted) return;
     if (choice == 'home') _goHome(context);
+    if (choice == 'profile') _openPlaceholder(context, 'Profile');
     if (choice == 'apex') {
       final tabs = AutoTabsRouter.of(context);
       final previousTab = tabs.activeIndex;
@@ -227,395 +227,290 @@ class AdaptiveNavBar extends StatelessWidget implements PreferredSizeWidget {
         tabs.setActiveIndex(previousTab);
       }
     }
-    if (choice == 'settings') {
+    if (choice == 'settings' && context.mounted) {
       context.router.root.push(const SettingsDisplayRoute());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isMobile) {
-      // Bottom navigation with centered circular button. When inside a
-      // TabsRouter, reflect and control the active index.
-      TabsRouter? tabs;
-      try {
-        tabs = AutoTabsRouter.of(context);
-      } catch (_) {
-        tabs = null;
-      }
-      final active = tabs?.activeIndex ?? -1;
-
+    if (_isMobile && !topBar) {
+      final tabs = AutoTabsRouter.of(context);
       return SafeArea(
         top: false,
-        // Add a small extra bottom inset so the bar sits a couple pixels lower,
-        // while still avoiding the system navigation bar.
-        minimum: const EdgeInsets.only(bottom: 4),
-        child: SizedBox(
-          height: _kMobileBarHeight,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // background bar
-              Positioned.fill(
-                bottom: 12,
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    height: 56,
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(32),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        // left button -> Wishlist tab (index 1)
-                        IconButton(
-                          onPressed: () =>
-                              _openPlaceholder(context, 'Wishlist'),
-                          icon: Icon(
-                            Icons.flag,
-                            color: active == 1
-                                ? Colors.pinkAccent
-                                : Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.9),
-                          ),
-                        ),
-                        const SizedBox(width: 56), // spacer for central button
-                        // right button -> Profile tab (index 2)
-                        IconButton(
-                          onPressed: () => _openPlaceholder(context, 'Profile'),
-                          icon: Icon(
-                            Icons.person_outline,
-                            color: active == 2
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.9),
-                          ),
-                        ),
-                        const _AudioMenu(),
-                      ],
-                    ),
-                  ),
+        child: Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                IconButton(
+                  tooltip: context.l10n.home,
+                  onPressed: () => _goHome(context),
+                  icon: const Icon(Icons.public),
                 ),
-              ),
-
-              // central circular button (overlaps bar)
-              Positioned(
-                // Reduce overlap with content above the bar.
-                // Keep the button inside the nav bar bounds so it doesn't cover page content.
-                bottom: 8,
-                child: InkWell(
-                  key: const ValueKey('gt-menu-button'),
-                  onTap: () => _openGtMenu(context),
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    padding: const EdgeInsets.all(3.2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomRight,
-                        colors: [Colors.white70, Colors.grey],
-                      ),
-                      // color: active == 0
-                      //     ? primary.withValues(alpha: 0.12)
-                      //     : primary.withValues(alpha: 0.04),
-                    ),
-                    child: ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (bounds) {
-                        return LinearGradient(
-                          colors: [Colors.black38, Colors.black],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ).createShader(bounds);
-                      },
-                      child: SvgPicture.asset(
-                        'assets/images/gran_turismo_logotype.svg',
-                        colorFilter: ColorFilter.mode(
-                          Colors.black.withValues(alpha: 0.6),
-                          BlendMode.srcIn,
-                        ),
-                        // colorFilter: ColorFilter.mode(
-                        //   active == 0 ? primary : Theme.of(context).iconTheme.color!,
-                        //   BlendMode.srcIn,
-                        // ),
-                        height: 58,
-                        width: 58,
-                      ),
-                    ),
-                  ),
+                IconButton(
+                  tooltip: context.tr('Wishlist'),
+                  onPressed: () => tabs.setActiveIndex(1),
+                  icon: const Icon(Icons.flag_outlined),
                 ),
-              ),
-            ],
+                IconButton(
+                  tooltip: context.l10n.telemetryInstruments,
+                  onPressed: () => tabs.setActiveIndex(3),
+                  icon: const Icon(Icons.speed),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
-
-    // Desktop / Web — top navigation bar
-    TabsRouter? tabs;
-    try {
-      tabs = AutoTabsRouter.of(context);
-    } catch (_) {
-      tabs = null;
-    }
-    final active = tabs?.activeIndex ?? -1;
-
-    final homeButton = InkWell(
-      key: const ValueKey('gt-menu-button'),
-      onTap: () => _openGtMenu(context),
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.all(3.2),
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLowest,
+      child: DecoratedBox(
+        key: const ValueKey('gt-toolbar-background'),
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
           gradient: LinearGradient(
             begin: Alignment.topCenter,
-            end: Alignment.bottomRight,
-            colors: [Colors.white70, Colors.grey],
-          ),
-          // color: active == 0
-          //     ? primary.withValues(alpha: 0.12)
-          //     : primary.withValues(alpha: 0.04),
-        ),
-        child: ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (bounds) {
-            return LinearGradient(
-              colors: [Colors.black38, Colors.black],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ).createShader(bounds);
-          },
-          child: SvgPicture.asset(
-            'assets/images/gran_turismo_logotype.svg',
-            colorFilter: ColorFilter.mode(
-              Colors.black.withValues(alpha: 0.6),
-              BlendMode.srcIn,
-            ),
-            // colorFilter: ColorFilter.mode(
-            //   active == 0 ? primary : Theme.of(context).iconTheme.color!,
-            //   BlendMode.srcIn,
-            // ),
-            height: 36,
-            width: 36,
-          ),
-        ),
-      ),
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.1),
-            Colors.white.withValues(alpha: 0.02),
-          ],
-        ),
-      ),
-      child: WindowNavigationSafeArea(
-        child: Container(
-          height: _effectiveHeightForPlatform(),
-          padding: const EdgeInsets.symmetric(horizontal: 18.0),
-          decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.surface.withValues(alpha: 0.04),
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.04),
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(
+                theme.colorScheme.onSurface.withValues(alpha: .09),
+                theme.colorScheme.surfaceContainerLowest,
               ),
+              theme.colorScheme.surfaceContainerLowest,
+            ],
+          ),
+          border: Border(
+            bottom: BorderSide(
+              color: theme.colorScheme.onSurface.withValues(alpha: .1),
             ),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact =
-                  constraints.maxWidth < 740 ||
-                  MediaQuery.textScalerOf(context).scale(14) > 17;
-              if (compact) {
-                return Row(
-                  children: [
-                    homeButton,
-                    if (constraints.maxWidth >= 260) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          context.tr(
-                            constraints.maxWidth < 500
-                                ? 'GT7 Companion'
-                                : 'Gran Turismo 7 Companion',
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: WindowNavigationSafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide =
+                    constraints.maxWidth >= 1100 &&
+                    MediaQuery.textScalerOf(context).scale(1) < 1.4;
+                final roomy = constraints.maxWidth >= 550;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: roomy ? 12 : 4),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        key: const ValueKey('gt-menu-button'),
+                        onTap: () => _openGtMenu(context),
+                        customBorder: const CircleBorder(),
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  theme.colorScheme.onSurface.withValues(
+                                    alpha: .95,
+                                  ),
+                                  theme.colorScheme.onSurface.withValues(
+                                    alpha: .55,
+                                  ),
+                                  theme.colorScheme.onSurface.withValues(
+                                    alpha: .7,
+                                  ),
+                                ],
+                                stops: const [0, .7, 1],
+                              ),
+                              border: Border.all(
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: .3,
+                                ),
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: OverflowBox(
+                                maxWidth: 34,
+                                maxHeight: 34,
+                                child: SvgPicture.asset(
+                                  'assets/images/gran_turismo_logotype.svg',
+                                  width: 34,
+                                  height: 34,
+                                  colorFilter: ColorFilter.mode(
+                                    theme.colorScheme.surface,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                    ] else
-                      const Spacer(),
-                    IconButton(
-                      tooltip: context.tr('Wishlist'),
-                      onPressed: () => _openPlaceholder(context, 'Wishlist'),
-                      icon: Icon(
-                        Icons.flag_outlined,
-                        color: active == 1
-                            ? Colors.pinkAccent
-                            : Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: context.tr('Profile'),
-                      onPressed: () => _openPlaceholder(context, 'Profile'),
-                      icon: Icon(
-                        Icons.person_outline,
-                        color: active == 2
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    const _AudioMenu(),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  homeButton,
-
-                  const SizedBox(width: 6),
-
-                  VerticalDivider(indent: 12, endIndent: 12, thickness: 0.4),
-
-                  const SizedBox(width: 6),
-                  // app title / spacer
-                  Expanded(
-                    child: Text(
-                      context.tr('Gran Turismo 7 Companion'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-
-                  VerticalDivider(indent: 12, endIndent: 12, thickness: 0.4),
-
-                  const SizedBox(width: 6),
-
-                  // two action buttons on the right (map to tabs when available)
-                  TextButton.icon(
-                    onPressed: () => _openPlaceholder(context, 'Wishlist'),
-                    icon: Icon(
-                      Icons.flag_outlined,
-                      color: active == 1
-                          ? Colors.pinkAccent
-                          : Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.9),
-                    ),
-                    label: Text(context.tr('Wishlist')),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-
-                  VerticalDivider(indent: 12, endIndent: 12, thickness: 0.4),
-
-                  const SizedBox(width: 6),
-
-                  TextButton.icon(
-                    onPressed: () => _openPlaceholder(context, 'Profile'),
-                    icon: Icon(
-                      Icons.person_outline,
-                      color: active == 2
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.9),
-                    ),
-                    label: Text(context.tr('Profile')),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-
-                  const SizedBox(width: 6),
-
-                  VerticalDivider(indent: 12, endIndent: 12, thickness: 0.4),
-
-                  const SizedBox(width: 6),
-
-                  // Live clock: HH:mm on top, "D Mon" (Russian short month) below
-                  StreamBuilder<DateTime>(
-                    stream: Stream<DateTime>.periodic(
-                      const Duration(minutes: 1),
-                      (_) => DateTime.now(),
-                    ),
-                    initialData: DateTime.now(),
-                    builder: (context, snapshot) {
-                      final now = snapshot.data ?? DateTime.now();
-                      final locale = Localizations.localeOf(context).toString();
-                      final time = DateFormat.Hm(locale).format(now);
-                      final date = DateFormat('d MMM', locale).format(now);
-
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            context.tr(time),
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
+                      if (constraints.maxWidth >= 550)
+                        VerticalDivider(
+                          width: 16,
+                          indent: 8,
+                          endIndent: 8,
+                          thickness: .5,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .3,
+                          ),
+                        )
+                      else
+                        const SizedBox(width: 8),
+                      if (constraints.maxWidth >= 550) ...[
+                        SizedBox(
+                          key: const ValueKey('toolbar-companion'),
+                          width: 136,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Companion',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: .6,
+                                  ),
                                 ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Gran Turismo',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            context.tr(date),
-                            style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        IconButton(
+                          key: const ValueKey('toolbar-compass'),
+                          tooltip: context.l10n.home,
+                          onPressed: () => _goHome(context),
+                          icon: SvgPicture.asset(
+                            'assets/images/gt_toolbar_compass.svg',
+                            width: 28,
+                            height: 28,
                           ),
-                        ],
-                      );
-                    },
+                        ),
+                        VerticalDivider(
+                          width: 16,
+                          indent: 8,
+                          endIndent: 8,
+                          thickness: .5,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .3,
+                          ),
+                        ),
+                      ],
+                      if (roomy) ...[
+                        SizedBox(
+                          width: wide ? 142 : 44,
+                          child: ToolbarFavorites(
+                            compact: !wide,
+                            onOpen: () => _openPlaceholder(context, 'Wishlist'),
+                          ),
+                        ),
+                        VerticalDivider(
+                          width: 16,
+                          indent: 8,
+                          endIndent: 8,
+                          thickness: .5,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .3,
+                          ),
+                        ),
+                      ],
+                      const Expanded(child: TelemetryPanel(toolbar: true)),
+                      if (roomy)
+                        VerticalDivider(
+                          width: 20,
+                          indent: 8,
+                          endIndent: 8,
+                          thickness: .5,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .3,
+                          ),
+                        ),
+                      SizedBox(
+                        width: wide ? 344 : 80,
+                        child: ToolbarPlayer(
+                          key: const ValueKey('toolbar-player-host'),
+                          compact: !wide,
+                          onProfile: () => _openPlaceholder(context, 'Profile'),
+                        ),
+                      ),
+                      if (wide) ...[
+                        VerticalDivider(
+                          width: 20,
+                          indent: 8,
+                          endIndent: 8,
+                          thickness: .5,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: .3,
+                          ),
+                        ),
+                        const _Clock(),
+                      ],
+                    ],
                   ),
-                  // end StreamBuilder
-
-                  const SizedBox(width: 6),
-                  const _AudioMenu(),
-                ],
-              );
-            },
-          ), // LayoutBuilder
-        ), // Container
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
 
   @override
-  Size get preferredSize {
-    if (kIsWeb) return const Size.fromHeight(_kDesktopBarHeight);
-    final p = defaultTargetPlatform;
-    if (p == TargetPlatform.macOS) {
-      return const Size.fromHeight(_kMacosToolbarHeight);
-    }
-    if (p == TargetPlatform.iOS || p == TargetPlatform.android) {
-      return const Size.fromHeight(_kMobileBarHeight);
-    }
-    return const Size.fromHeight(_kDesktopBarHeight);
-  }
+  Size get preferredSize => Size.fromHeight(
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS ? 52 : 72,
+  );
+}
+
+class _Clock extends StatelessWidget {
+  const _Clock();
+  @override
+  Widget build(BuildContext context) => StreamBuilder<DateTime>(
+    stream: Stream.periodic(const Duration(minutes: 1), (_) => DateTime.now()),
+    initialData: DateTime.now(),
+    builder: (context, snapshot) {
+      final time = snapshot.data ?? DateTime.now();
+      final locale = Localizations.localeOf(context).toString();
+      final theme = Theme.of(context);
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              DateFormat.Hm(locale).format(time),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              DateFormat('d MMM', locale).format(time),
+              style: theme.textTheme.labelSmall,
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// One control for both audio channels, in the header where a global setting belongs.
@@ -632,8 +527,20 @@ class _AudioMenu extends StatelessWidget {
     final anyChannelOn = sound.enabled || music.enabled;
 
     return PopupMenuButton<String>(
+      key: const ValueKey('gt-menu-sound'),
       tooltip: context.tr('Sound'),
-      icon: Icon(anyChannelOn ? Icons.volume_up : Icons.volume_off),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        leading: Icon(
+          anyChannelOn ? Icons.volume_up : Icons.volume_off,
+          size: 24,
+        ),
+        title: Text(
+          context.tr('Sound'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        trailing: const Icon(Icons.chevron_right, size: 20),
+      ),
       onSelected: (channel) {
         if (channel == 'credits') {
           showDialog<void>(

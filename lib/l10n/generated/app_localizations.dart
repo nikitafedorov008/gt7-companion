@@ -3871,6 +3871,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Gap (s)'**
   String get telemetryLapGap;
+
+  /// No description provided for @toolbarConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect PlayStation'**
+  String get toolbarConnect;
+
+  /// No description provided for @toolbarSignalLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal lost'**
+  String get toolbarSignalLost;
+
+  /// No description provided for @toolbarLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · Open HUD'**
+  String get toolbarLive;
+
+  /// No description provided for @toolbarConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get toolbarConnection;
+
+  /// No description provided for @toolbarBaseSpecs.
+  ///
+  /// In en, this message translates to:
+  /// **'Base model specifications'**
+  String get toolbarBaseSpecs;
+
+  /// No description provided for @toolbarSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get toolbarSignIn;
+
+  /// No description provided for @toolbarProfileRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry profile loading'**
+  String get toolbarProfileRetry;
+
+  /// No description provided for @toolbarMyPage.
+  ///
+  /// In en, this message translates to:
+  /// **'My Page'**
+  String get toolbarMyPage;
+
+  /// No description provided for @newsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gran Turismo News'**
+  String get newsTitle;
+
+  /// No description provided for @newsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'News could not be loaded.'**
+  String get newsEmpty;
+
+  /// No description provided for @newsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get newsRetry;
+
+  /// No description provided for @newsCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved news · Refresh failed'**
+  String get newsCached;
+
+  /// No description provided for @newsEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'News in English'**
+  String get newsEnglish;
+
+  /// No description provided for @newsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get newsUpdated;
+
+  /// No description provided for @toolbarConnectShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get toolbarConnectShort;
+
+  /// No description provided for @myPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Page'**
+  String get myPageTitle;
+
+  /// No description provided for @myPageNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get myPageNotifications;
+
+  /// No description provided for @myPageFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'News Feed'**
+  String get myPageFeed;
+
+  /// No description provided for @myPageMilestones.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get myPageMilestones;
+
+  /// No description provided for @myPageFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get myPageFriends;
+
+  /// No description provided for @myPageWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'On the GT7 website'**
+  String get myPageWebsite;
+
+  /// No description provided for @myPagePlayerProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Player Profile'**
+  String get myPagePlayerProfile;
+
+  /// No description provided for @myPageMarathon.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving Marathon'**
+  String get myPageMarathon;
+
+  /// No description provided for @myPageTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: 42.195 km'**
+  String get myPageTarget;
+
+  /// No description provided for @myPageCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving Marathon Completed'**
+  String get myPageCompleted;
+
+  /// No description provided for @myPageWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Workout'**
+  String get myPageWorkout;
+
+  /// No description provided for @myPageTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get myPageTotal;
+
+  /// No description provided for @myPageAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per day'**
+  String get myPageAverage;
+
+  /// No description provided for @myPageCompletions.
+  ///
+  /// In en, this message translates to:
+  /// **'Marathons completed'**
+  String get myPageCompletions;
+
+  /// No description provided for @myPageHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update this month.'**
+  String get myPageHistoryError;
+
+  /// No description provided for @myPageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Data unavailable'**
+  String get myPageUnavailable;
+
+  /// No description provided for @myPageKm.
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get myPageKm;
+
+  /// No description provided for @myPageRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get myPageRetry;
+
+  /// No description provided for @myPageRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh profile'**
+  String get myPageRefresh;
+
+  /// No description provided for @myPagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get myPagePrevious;
+
+  /// No description provided for @myPageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get myPageNext;
+
+  /// No description provided for @myPageOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the official page.'**
+  String get myPageOpenError;
+
+  /// No description provided for @myPageDgEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Race results · DG-Edge'**
+  String get myPageDgEdge;
+
+  /// No description provided for @myPageNoAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'No introduction yet.'**
+  String get myPageNoAbout;
+
+  /// No description provided for @myPageKmPerLitre.
+  ///
+  /// In en, this message translates to:
+  /// **'km/L'**
+  String get myPageKmPerLitre;
+
+  /// No description provided for @myPageRaceResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Race results'**
+  String get myPageRaceResults;
+
+  /// No description provided for @myPageDetailedStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed statistics'**
+  String get myPageDetailedStats;
+
+  /// No description provided for @myPageDetailedStatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gameplay, social and Sport statistics'**
+  String get myPageDetailedStatsHint;
 }
 
 class _AppLocalizationsDelegate

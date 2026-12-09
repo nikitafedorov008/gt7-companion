@@ -1,4 +1,7 @@
+import '../repositories/profile_dashboard_repository.dart';
 import '../services/card_artwork_service.dart';
+import '../services/gt_news_service.dart';
+import '../repositories/gt_news_repository.dart';
 import '../repositories/dealer_catalog_repository.dart';
 import '../repositories/wishlist_repository.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +50,19 @@ class AppScope extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AppSettingsService()..load()),
+        Provider(
+          create: (_) => GtNewsService(),
+          dispose: (_, source) => source.dispose(),
+        ),
+        ChangeNotifierProxyProvider<GtNewsService, GtNewsRepository>(
+          create: (context) => GtNewsRepository(
+            context.read<GtNewsService>(),
+            context.read<AppSettingsService>(),
+          ),
+          update: (context, source, repo) =>
+              repo ??
+              GtNewsRepository(source, context.read<AppSettingsService>()),
+        ),
         // Interface sound: the stored preference, the volume and the debounce.
         // It depends on nothing, so it can be built first.
         ChangeNotifierProvider(create: (context) => SoundService()..load()),
@@ -174,6 +190,18 @@ class AppScope extends StatelessWidget {
           update: (context, authService, apiService, repo) {
             return repo ?? Gt7AuthRepositoryImpl(authService, apiService);
           },
+        ),
+        ChangeNotifierProxyProvider2<
+          Gt7AuthRepositoryImpl,
+          Gt7ApiService,
+          ProfileDashboardRepository
+        >(
+          create: (context) => ProfileDashboardRepository(
+            context.read<Gt7AuthRepositoryImpl>(),
+            context.read<Gt7ApiService>(),
+          ),
+          update: (_, auth, api, repo) =>
+              repo ?? ProfileDashboardRepository(auth, api),
         ),
         // repository that merges daily races from both sources
         ChangeNotifierProxyProvider2<

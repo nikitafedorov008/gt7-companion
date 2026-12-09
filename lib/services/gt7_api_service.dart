@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/gt7_sport_profile.dart';
@@ -141,16 +140,9 @@ class Gt7ApiService extends ChangeNotifier {
 
     final newProfile = Gt7UserProfile.fromJson(data);
 
-    // Preserve image URLs scraped from the profile page — the API returns
-    // only photo IDs, which cannot be turned back into UGC URLs.
-    _profile = _profile == null
-        ? newProfile
-        : _withScrapedUrls(
-            newProfile,
-            avatarUrl: newProfile.avatarUrl ?? _profile!.avatarUrl,
-            coverUrl: newProfile.coverUrl ?? _profile!.coverUrl,
-            driverUrl: newProfile.driverUrl ?? _profile!.driverUrl,
-          );
+    // Artwork is derived from each current photo ID, as on the official site.
+    // Do not carry old URLs across changed photos or account transitions.
+    _profile = newProfile;
 
     notifyListeners();
     return _profile;
@@ -192,15 +184,25 @@ class Gt7ApiService extends ChangeNotifier {
     final y = year ?? now.year;
     final m = month ?? now.month;
 
+    final history = await readStatsHistory(userId: userId, year: y, month: m);
+    if (history == null) return null;
+    _statsHistory = history;
+    notifyListeners();
+    return history;
+  }
+
+  /// Read one account/month without replacing the toolbar's current history.
+  Future<Gt7StatsHistory?> readStatsHistory({
+    required String userId,
+    required int year,
+    required int month,
+  }) async {
     final data = await _post(
       '/stats/get_history',
-      body: {'user_id': userId, 'year': y, 'month': m},
+      body: {'user_id': userId, 'year': year, 'month': month},
     );
     if (data == null) return null;
-
-    _statsHistory = Gt7StatsHistory.fromJson(data, year: y, month: m);
-    notifyListeners();
-    return _statsHistory;
+    return Gt7StatsHistory.fromJson(data, year: year, month: month);
   }
 
   /// Fetch lifetime statistics — mileage, cars bought, medals, followers.
@@ -276,114 +278,6 @@ class Gt7ApiService extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
-  }
-
-  /// Scrape UGC image URLs from the GT7 profile page using the WebView.
-  ///
-  /// The API returns only photo IDs, while the page HTML carries the full UGC
-  /// URLs including an opaque hash that cannot be derived from an ID. Ratings
-  /// and counters are *not* scraped — those come from the API above.
-  Future<void> scrapeImageUrls(InAppWebViewController controller) async {
-    final profile = _profile;
-    if (profile == null) {
-      debugPrint('[Gt7Api] scrapeImageUrls: profile is null, skipping');
-      return;
-    }
-
-    try {
-      await controller.loadUrl(
-        urlRequest: URLRequest(
-          url: WebUri(
-            'https://www.gran-turismo.com/ru/gt7/user/mymenu/'
-            '${profile.userId}/profile',
-          ),
-        ),
-      );
-
-      await Future<void>.delayed(const Duration(seconds: 5));
-
-      final result = await controller.evaluateJavascript(source: r'''
-        (function () {
-          var urls = [];
-          document.querySelectorAll('img').forEach(function (img) {
-            if (img.src && img.src.includes('ugc.gt7')) urls.push(img.src);
-          });
-          document.querySelectorAll('*').forEach(function (el) {
-            var bg = getComputedStyle(el).backgroundImage;
-            if (bg && bg !== 'none' && bg.includes('ugc.gt7')) {
-              var m = bg.match(/url\(["']?([^"')]+)["']?\)/);
-              if (m) urls.push(m[1]);
-            }
-          });
-          var html = document.documentElement.outerHTML;
-          var matches = html.match(
-            /https?:\/\/ugc\.gt7\.game\.gran-turismo\.com\/[^"')\s]+/g);
-          if (matches) matches.forEach(function (u) {
-            if (urls.indexOf(u) === -1) urls.push(u);
-          });
-          return JSON.stringify([...new Set(urls)]);
-        })()
-      ''');
-
-      if (result == null) return;
-
-      final ugcUrls = (jsonDecode(result as String) as List<dynamic>)
-          .cast<String>()
-          .where((u) => u.contains('ugc.gt7'))
-          .map((u) => u.replaceAll('&quot;', '').replaceAll('&amp;', '&').trim())
-          .where((u) => u.isNotEmpty)
-          .toList();
-
-      Gt7AuthTrace.instance.log(TraceKind.dom, 'UGC image URLs found', {
-        'count': ugcUrls.length,
-      });
-
-      String? avatarUrl;
-      String? coverUrl;
-      String? driverUrl;
-      for (final url in ugcUrls) {
-        if (url.contains(profile.avatarPhotoId.toString())) {
-          avatarUrl = url;
-        } else if (url.contains(profile.coverPhotoId.toString())) {
-          coverUrl = url;
-        } else if (url.contains(profile.driverPhotoId.toString())) {
-          driverUrl = url;
-        }
-      }
-
-      _profile = _withScrapedUrls(
-        profile,
-        avatarUrl: avatarUrl ?? profile.avatarUrl,
-        coverUrl: coverUrl ?? profile.coverUrl,
-        driverUrl: driverUrl ?? profile.driverUrl,
-      );
-      notifyListeners();
-    } catch (e) {
-      debugPrint('[Gt7Api] Failed to scrape image URLs: $e');
-    }
-  }
-
-  static Gt7UserProfile _withScrapedUrls(
-    Gt7UserProfile base, {
-    String? avatarUrl,
-    String? coverUrl,
-    String? driverUrl,
-  }) {
-    return Gt7UserProfile(
-      nickName: base.nickName,
-      npOnlineId: base.npOnlineId,
-      aboutMe: base.aboutMe,
-      greeting: base.greeting,
-      greetingPostRace: base.greetingPostRace,
-      countryCode: base.countryCode,
-      avatarPhotoId: base.avatarPhotoId,
-      coverPhotoId: base.coverPhotoId,
-      driverPhotoId: base.driverPhotoId,
-      userId: base.userId,
-      avatarUrl: avatarUrl,
-      coverUrl: coverUrl,
-      driverUrl: driverUrl,
-    );
   }
 
   /// Clear cached data (e.g. on logout).

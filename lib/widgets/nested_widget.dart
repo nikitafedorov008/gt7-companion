@@ -31,37 +31,21 @@ class NestedWidget extends StatelessWidget {
         // - show bottom nav ONLY on mobile platforms (iOS / Android)
         // - show top nav on desktop platforms and web
         // - for unknown platforms fall back to a width heuristic
-        final platform = defaultTargetPlatform;
-        final isWeb = kIsWeb;
-        final isMobilePlatform =
-            !isWeb &&
-            (platform == TargetPlatform.iOS ||
-                platform == TargetPlatform.android);
-        final isDesktopPlatform =
-            isWeb ||
-            platform == TargetPlatform.macOS ||
-            platform == TargetPlatform.windows ||
-            platform == TargetPlatform.linux;
-
-        final width = MediaQuery.of(context).size.width;
-        final preferTopNavBecauseOfWidth = width > 800;
-
-        final showTopNav =
-            isDesktopPlatform ||
-            (!isMobilePlatform && preferTopNavBecauseOfWidth);
-        final showBottomNav = isMobilePlatform;
+        final showBottomNav =
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.iOS ||
+                defaultTargetPlatform == TargetPlatform.android);
+        final toolbarHeight = AdaptiveNavBar.heightFor(context);
 
         return Scaffold(
           extendBody: true,
-          appBar: showTopNav
-              ? const PreferredSize(
-                  preferredSize: Size.fromHeight(72),
-                  child: AdaptiveNavBar(),
-                )
-              : null,
+          appBar: PreferredSize(
+            preferredSize: Size.fromHeight(toolbarHeight),
+            child: const AdaptiveNavBar(topBar: true),
+          ),
           bottomNavigationBar: showBottomNav ? const AdaptiveNavBar() : null,
           body: WindowNavigationScope(
-            hasTopNavigation: showTopNav,
+            hasTopNavigation: true,
             child: _AutoDemoLauncher(child: child),
           ),
         );

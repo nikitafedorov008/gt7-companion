@@ -2,6 +2,8 @@
 
 A Flutter companion app for **Gran Turismo 7** on PlayStation 4 and PlayStation 5. It combines live telemetry, a GT7-inspired HUD and Data Logger, car catalogues, dealerships, player statistics and Gran Turismo news.
 
+![GT7 Companion on macOS](docs/images/macos_screenshot.png)
+
 This is an independent community project, not an official Sony Interactive Entertainment or Polyphony Digital application.
 
 ## Features

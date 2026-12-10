@@ -11,6 +11,7 @@ import '../widgets/home/service_menu.dart';
 import '../widgets/daily_races/daily_races_display.dart';
 import '../widgets/telemetry/telemetry_screen.dart';
 import '../widgets/home/news_section.dart';
+import '../widgets/home/section_heading.dart';
 
 @RoutePage()
 class HomePage extends StatefulWidget {
@@ -89,9 +90,9 @@ class _HomePageState extends State<HomePage> {
                     const NewsSection(),
 
                     const SizedBox(height: 24),
-                    Text(
-                      context.tr('Services'),
-                      style: theme.textTheme.titleMedium,
+                    SectionHeading(
+                      key: const ValueKey('home-cars-heading'),
+                      title: context.l10n.homeCarsTitle,
                     ),
                     const SizedBox(height: 12),
 

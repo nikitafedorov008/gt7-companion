@@ -16,7 +16,7 @@ This is an independent community project, not an official Sony Interactive Enter
 - **Brand Central:** regions, manufacturers, a searchable car catalogue, specifications, descriptions and photo galleries.
 - **GT Auto workshop:** vehicle specifications, documented engine swaps, parts/upgrades and a local build plan. It does not modify cars in the game.
 - **My Page:** PSN sign-in, profile artwork, collector level, licence, DR/SR, daily marathon, monthly workout history and player statistics. Secondary statistics are expandable; DG-Edge race results have their own section.
-- **Daily races and news:** race information from community sources and news from the official Gran Turismo website.
+- **Daily races and news:** race information from community sources and news from the official Gran Turismo website, readable inside the app with images, galleries, tables and tap-to-play supported video. All news opens a paginated archive of older publications.
 - **Beyond the Apex:** the driving and automotive guide, available through the GT menu.
 - **Settings:** system/Russian/English localisation, sound and menu music, and connection preferences. Music fades out on telemetry screens and returns when leaving them.
 
@@ -100,7 +100,7 @@ Telemetry does **not** require PSN sign-in. Account statistics require signing i
 
 My Page uses the available official GT7 web endpoints. Profile image URLs are derived from photo IDs using the same public asset naming scheme as the official website. Historical workout requests are kept separate from today's toolbar statistics. Some menu destinations open the official website rather than a local implementation.
 
-Car cards and track photos, logos and layouts are bundled for local display. This does **not** make live listings, race results, news, account data or car galleries fully offline. Local artwork can be used without a network connection; fresh remote data still depends on its source. Personal profile photos are not bundled with the app.
+Car cards and track photos, logos and layouts are bundled for local display. This does **not** make live listings, race results, news, account data or car galleries fully offline. Local artwork can be used without a network connection; fresh remote data still depends on its source. Personal profile photos are not bundled with the app. Opened news articles are cached for the current session (up to 10); article images and video still need a connection.
 
 Sources used by the app include the official Gran Turismo website/catalogue, GT7 Info, GTDB, DG-Edge, GTSh Rank and community course-map data. External services and undocumented web endpoints can change independently of this project.
 

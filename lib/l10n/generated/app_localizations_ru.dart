@@ -2196,4 +2196,51 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get myPageDetailedStatsHint =>
       'Игровые, социальные и спортивные показатели';
+
+  @override
+  String get newsArticleError =>
+      'Не удалось загрузить статью. Попробуйте ещё раз.';
+
+  @override
+  String get newsOpenSource => 'Открыть на сайте';
+
+  @override
+  String get newsMediaTitle => 'Видео или интерактивная вставка';
+
+  @override
+  String get newsMediaError =>
+      'Встроенный плеер не загрузился. Повторите или откройте источник.';
+
+  @override
+  String get newsMediaHint => 'Запустите встроенный плеер для просмотра здесь.';
+
+  @override
+  String get newsMediaUnsupported => 'Для этой вставки нужно открыть источник.';
+
+  @override
+  String get newsPlayMedia => 'Смотреть здесь';
+
+  @override
+  String get newsImageError => 'Изображение недоступно';
+
+  @override
+  String get newsEnlargeImage => 'Увеличить изображение';
+
+  @override
+  String get newsSourceAttribution => 'Источник: gran-turismo.com';
+
+  @override
+  String get newsAll => 'Все новости';
+
+  @override
+  String get newsLoadMore => 'Ещё новости';
+
+  @override
+  String get newsArchiveEnd => 'Больше новостей нет.';
+
+  @override
+  String get homeNewsTitle => 'Новости';
+
+  @override
+  String get homeCarsTitle => 'Автомобили';
 }

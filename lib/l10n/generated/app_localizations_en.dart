@@ -2178,4 +2178,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myPageDetailedStatsHint => 'Gameplay, social and Sport statistics';
+
+  @override
+  String get newsArticleError =>
+      'Could not load this article. Please try again.';
+
+  @override
+  String get newsOpenSource => 'Open source website';
+
+  @override
+  String get newsMediaTitle => 'Video or interactive content';
+
+  @override
+  String get newsMediaError =>
+      'The embedded player could not load. Retry or open the source.';
+
+  @override
+  String get newsMediaHint => 'Start the embedded player to watch here.';
+
+  @override
+  String get newsMediaUnsupported =>
+      'This content requires opening its source.';
+
+  @override
+  String get newsPlayMedia => 'Play here';
+
+  @override
+  String get newsImageError => 'Image unavailable';
+
+  @override
+  String get newsEnlargeImage => 'Enlarge image';
+
+  @override
+  String get newsSourceAttribution => 'Source: gran-turismo.com';
+
+  @override
+  String get newsAll => 'All news';
+
+  @override
+  String get newsLoadMore => 'Older news';
+
+  @override
+  String get newsArchiveEnd => 'You have reached the oldest news.';
+
+  @override
+  String get homeNewsTitle => 'News';
+
+  @override
+  String get homeCarsTitle => 'Cars';
 }

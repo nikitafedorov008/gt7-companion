@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/daily_races/daily_race.dart';
 import '../../repositories/sport_repository.dart';
 import 'daily_race_card.dart';
+import '../home/section_heading.dart';
 
 /// Combined widget that displays daily races from all categories (upcoming, current, past)
 /// with configurable visibility for each section.
@@ -194,8 +195,13 @@ class _DailyRacesDisplayState extends State<DailyRacesDisplay> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Header
-        _RacesHeader(onRefresh: _load),
-        const SizedBox(height: 16),
+        Skeleton.keep(
+          child: SectionHeading(
+            key: const ValueKey('home-races-heading'),
+            title: context.l10n.uiDailyRaces,
+          ),
+        ),
+        const SizedBox(height: 12),
 
         // Upcoming section
         if (hasUpcoming) _UpcomingRacesSection(items: upcomingItems),
@@ -249,60 +255,6 @@ class _DailyRacesDisplayState extends State<DailyRacesDisplay> {
 // ============================================================================
 // PRIVATE SECTION WIDGETS
 // ============================================================================
-
-class _RacesHeader extends StatelessWidget {
-  final VoidCallback onRefresh;
-
-  const _RacesHeader({required this.onRefresh});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Expanded(
-            child: ShaderMask(
-              shaderCallback: (bounds) => LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.0),
-                  Colors.white.withValues(alpha: 1.0),
-                ],
-              ).createShader(bounds),
-              child: Divider(color: Colors.white24, thickness: 1.0),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Skeleton.keep(
-              child: Text(
-                context.tr('DAILY RACES'),
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-          ),
-          Expanded(
-            child: ShaderMask(
-              shaderCallback: (bounds) => LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Colors.white.withValues(alpha: 1.0),
-                  Colors.white.withValues(alpha: 0.0),
-                ],
-              ).createShader(bounds),
-              child: Divider(color: Colors.white24, thickness: 1.0),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// A week's races, laid out to fit the width rather than scrolling sideways.
 ///

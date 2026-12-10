@@ -8,11 +8,21 @@ class GtNewsItem {
     required this.published,
     required this.category,
     this.image,
+    this.defaultImageType = 'info',
   });
   final String title, category;
   final Uri url;
   final DateTime published;
   final Uri? image;
+  final String defaultImageType;
+
+  /// Same defaultImageType mapping as the official news listing.
+  String get placeholderAsset => switch (defaultImageType) {
+    'update' => 'assets/images/news_04_update.jpg',
+    'maintenance' => 'assets/images/news_03_maintenance.jpg',
+    'sport' => 'assets/images/news_02_sportmode.jpg',
+    _ => 'assets/images/news_01_information.jpg',
+  };
 
   static Uri? officialUrl(Object? raw) {
     if (raw is! String || raw.trim().isEmpty) return null;
@@ -40,6 +50,9 @@ class GtNewsItem {
       published: published,
       category: row['categoryName'] as String? ?? '',
       image: officialUrl(row['mainImageThumbnailSrc']),
+      defaultImageType: row['defaultImageType'] is String
+          ? row['defaultImageType'] as String
+          : 'info',
     );
   }
 
@@ -49,6 +62,7 @@ class GtNewsItem {
     'publishedDate': published.toIso8601String(),
     'categoryName': category,
     'mainImageThumbnailSrc': image?.toString(),
+    'defaultImageType': defaultImageType,
   };
 }
 

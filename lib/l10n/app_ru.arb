@@ -830,5 +830,20 @@
   "myPageKmPerLitre": "км/л",
   "myPageRaceResults": "Результаты гонок",
   "myPageDetailedStats": "Подробная статистика",
-  "myPageDetailedStatsHint": "Игровые, социальные и спортивные показатели"
+  "myPageDetailedStatsHint": "Игровые, социальные и спортивные показатели",
+  "newsArticleError": "Не удалось загрузить статью. Попробуйте ещё раз.",
+  "newsOpenSource": "Открыть на сайте",
+  "newsMediaTitle": "Видео или интерактивная вставка",
+  "newsMediaError": "Встроенный плеер не загрузился. Повторите или откройте источник.",
+  "newsMediaHint": "Запустите встроенный плеер для просмотра здесь.",
+  "newsMediaUnsupported": "Для этой вставки нужно открыть источник.",
+  "newsPlayMedia": "Смотреть здесь",
+  "newsImageError": "Изображение недоступно",
+  "newsEnlargeImage": "Увеличить изображение",
+  "newsSourceAttribution": "Источник: gran-turismo.com",
+  "newsAll": "Все новости",
+  "newsLoadMore": "Ещё новости",
+  "newsArchiveEnd": "Больше новостей нет.",
+  "homeNewsTitle": "Новости",
+  "homeCarsTitle": "Автомобили"
 }

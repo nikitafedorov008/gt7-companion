@@ -33,6 +33,127 @@ Future<void> settle(GtNewsRepository repo) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'Archive pages are full-sized, deduplicated and retry the failed page',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = AppSettingsService();
+      await settings.load();
+      await settings.setLanguage(AppLanguage.english);
+      var fail = true;
+      final pages = <String>[];
+      final source = GtNewsService(
+        client: MockClient((request) async {
+          final page = request.url.queryParameters['p'];
+          if (page == null) return http.Response(listing('en'), 200);
+          pages.add(page);
+          if (page == '1' && fail) return http.Response('offline', 503);
+          if (page == '2') return http.Response('[]', 200);
+          final start = page == '0' ? 1 : 19;
+          return http.Response(
+            jsonEncode([
+              for (var i = start; i < start + 20; i++)
+                {
+                  ...row(1),
+                  'href': '/us/news/item_$i.html',
+                  'title': 'News $i',
+                  'publishedDate': DateTime.utc(
+                    2026,
+                    12,
+                    10,
+                  ).subtract(Duration(days: i)).toIso8601String(),
+                },
+            ]),
+            200,
+          );
+        }),
+      );
+      final repo = GtNewsRepository(source, settings);
+      addTearDown(() {
+        repo.dispose();
+        source.dispose();
+        settings.dispose();
+      });
+      await repo.refresh();
+      await Future.wait([repo.loadArchive(), repo.loadArchive()]);
+      expect(repo.archiveItems.length, 20);
+      expect(repo.snapshot!.items.length, 3);
+      expect(pages, ['0']);
+      await repo.loadArchive(more: true);
+      expect(repo.archiveError, isNotNull);
+      expect(repo.archiveItems.length, 20);
+      fail = false;
+      await repo.loadArchive(more: true);
+      expect(repo.archiveItems.length, 38);
+      expect(repo.archiveError, isNull);
+      await repo.loadArchive(more: true);
+      expect(repo.archiveHasMore, isFalse);
+      expect(pages, ['0', '1', '1', '2']);
+      await repo.loadArchive(more: true);
+      expect(pages.length, 4);
+    },
+  );
+  test('Archive ignores late pages after a language change', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettingsService();
+    await settings.load();
+    await settings.setLanguage(AppLanguage.russian);
+    final late = Completer<http.Response>();
+    final source = GtNewsService(
+      client: MockClient((request) async {
+        if (request.url.queryParameters['p'] != null &&
+            request.url.path.startsWith('/ru/'))
+          return late.future;
+        return http.Response(
+          listing(request.url.path.startsWith('/ru/') ? 'ru' : 'en'),
+          200,
+        );
+      }),
+    );
+    final repo = GtNewsRepository(source, settings);
+    addTearDown(() {
+      repo.dispose();
+      source.dispose();
+      settings.dispose();
+    });
+    await repo.refresh();
+    final first = repo.loadArchive();
+    await settings.setLanguage(AppLanguage.english);
+    await repo.loadArchive();
+    late.complete(http.Response(listing('ru'), 200));
+    await first;
+    expect(repo.archiveLanguage, 'en');
+    expect(
+      repo.archiveItems.every((item) => item.title.startsWith('en')),
+      isTrue,
+    );
+    expect(repo.isArchiveLoading, isFalse);
+  });
+  test('Official default image types survive the saved news cache', () {
+    for (final entry in {
+      'info': '01_information',
+      'sport': '02_sportmode',
+      'maintenance': '03_maintenance',
+      'update': '04_update',
+      'unknown': '01_information',
+    }.entries) {
+      final item = GtNewsItem.fromJson({
+        ...row(1),
+        'mainImageThumbnailSrc': null,
+        'defaultImageType': entry.key,
+      });
+      expect(item.image, isNull);
+      expect(item.placeholderAsset, 'assets/images/news_${entry.value}.jpg');
+      final restored = GtNewsItem.fromJson(item.toJson());
+      expect(restored.placeholderAsset, item.placeholderAsset);
+      expect(restored.defaultImageType, entry.key);
+    }
+    expect(GtNewsItem.fromJson(row(1)).image?.path, '/images/c/photo1.jpg');
+    expect(
+      GtNewsItem.fromJson(row(1)).placeholderAsset,
+      'assets/images/news_01_information.jpg',
+    );
+  });
   for (final width in [320.0, 1280.0]) {
     testWidgets('Cached news remains readable at $width and text scale 1.5', (
       tester,
@@ -60,6 +181,7 @@ void main() {
                     ? 'Короткая новость'
                     : 'Длинный заголовок новости об обновлении Gran Turismo 7 и новых автомобилях',
                 'mainImageThumbnailSrc': null,
+                'defaultImageType': ['update', 'maintenance', 'sport'][i - 1],
               }),
           ],
           language: 'ru',
@@ -99,6 +221,18 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+      for (final asset in ['04_update', '03_maintenance', '02_sportmode']) {
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Image &&
+                widget.image is AssetImage &&
+                (widget.image as AssetImage).assetName ==
+                    'assets/images/news_$asset.jpg',
+          ),
+          findsOneWidget,
+        );
+      }
       if (width >= 760) {
         final cards = find.descendant(
           of: find.byType(IntrinsicHeight),

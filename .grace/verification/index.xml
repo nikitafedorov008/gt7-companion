@@ -30,13 +30,13 @@
         <V-M-REPO-TRACK />
         <V-M-PAGE-LOGIN />
         <V-M-PAGE-WISHLIST />
-        <V-M-SHELL-HOME />
+        <V-M-SHELL-HOME /><V-M-HOME-HEADINGS/>
         <V-M-SHELL-TABS />
         <V-M-NAVBAR />
         <V-M-SETTINGS />
         <V-M-LOCALIZATION />
         <V-M-DI-APPSCOPE />
-        <V-M-ROUTER />
+        <V-M-ROUTER /><V-M-NEWS-READER/>
         <V-M-THEME />
         <V-M-SOUND />
         <V-M-WIDGET-SERVICE-MENU />

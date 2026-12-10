@@ -295,5 +295,17 @@
     <M-SERVICE-BRAND-CENTRAL><Summary>(CORE_LOGIC) Official bundled metadata and validated, cached photo module resolution.</Summary><Path>lib/services/brand_central_service.dart</Path><M-MODEL-BRAND-CENTRAL /></M-SERVICE-BRAND-CENTRAL>
     <M-REPO-BRAND-CENTRAL><Summary>(DATA_LAYER) Brand and region search, sort, language, local back stack, independent gallery error and stale-request protection.</Summary><Path>lib/repositories/brand_central_repository.dart</Path><M-SETTINGS/><M-MODEL-BRAND-CENTRAL /><M-SERVICE-BRAND-CENTRAL /></M-REPO-BRAND-CENTRAL>
     <M-WIDGET-BRAND-CENTRAL><Summary>(UI_COMPONENT) Independent adaptive Brand Central with a three-region lobby, country-grouped manufacturer logos, portrait and landscape escalator atrium plates, a flat world map, real history, specifications and full-screen photography.</Summary><Path>lib/widgets/brand_central/brand_central_display.dart</Path><M-MODEL-BRAND-CENTRAL /><M-REPO-BRAND-CENTRAL /><M-CARD-ARTWORK /></M-WIDGET-BRAND-CENTRAL>
+    <M-NEWS-READER>
+      <Summary>(FEATURE) Official news feed and native article reader, ordered editorial blocks, session cache, zoomable images and opt-in embedded video; shared shell navigation.</Summary>
+      <Path>lib/models/gt_news.dart</Path><Path>lib/models/gt_news_article.dart</Path>
+      <Path>lib/services/gt_news_service.dart</Path><Path>lib/repositories/gt_news_repository.dart</Path>
+      <Path>lib/widgets/home/news_section.dart</Path><Path>lib/widgets/news/news_article_display.dart</Path><Path>lib/widgets/news/news_media.dart</Path><Path>lib/widgets/news/news_archive_display.dart</Path><Path>lib/widgets/news/news_card.dart</Path>
+      <M-ROUTER/><M-LOCALIZATION/>
+    </M-NEWS-READER>
+    <M-HOME-HEADINGS>
+      <Summary>(UI_COMPONENT) Equal-level home section titles share centred typography and symmetric fading rules; home-only labels and separate responsive news controls preserve destination branding.</Summary>
+      <Path>lib/widgets/home/section_heading.dart</Path>
+      <M-THEME/><M-LOCALIZATION/>
+    </M-HOME-HEADINGS>
   </GD-MAIN>
 </GraceGraphDocument>

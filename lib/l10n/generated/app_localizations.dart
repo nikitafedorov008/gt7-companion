@@ -4129,6 +4129,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Gameplay, social and Sport statistics'**
   String get myPageDetailedStatsHint;
+
+  /// No description provided for @newsArticleError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this article. Please try again.'**
+  String get newsArticleError;
+
+  /// No description provided for @newsOpenSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source website'**
+  String get newsOpenSource;
+
+  /// No description provided for @newsMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video or interactive content'**
+  String get newsMediaTitle;
+
+  /// No description provided for @newsMediaError.
+  ///
+  /// In en, this message translates to:
+  /// **'The embedded player could not load. Retry or open the source.'**
+  String get newsMediaError;
+
+  /// No description provided for @newsMediaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the embedded player to watch here.'**
+  String get newsMediaHint;
+
+  /// No description provided for @newsMediaUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This content requires opening its source.'**
+  String get newsMediaUnsupported;
+
+  /// No description provided for @newsPlayMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Play here'**
+  String get newsPlayMedia;
+
+  /// No description provided for @newsImageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get newsImageError;
+
+  /// No description provided for @newsEnlargeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enlarge image'**
+  String get newsEnlargeImage;
+
+  /// No description provided for @newsSourceAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: gran-turismo.com'**
+  String get newsSourceAttribution;
+
+  /// No description provided for @newsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All news'**
+  String get newsAll;
+
+  /// No description provided for @newsLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Older news'**
+  String get newsLoadMore;
+
+  /// No description provided for @newsArchiveEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the oldest news.'**
+  String get newsArchiveEnd;
+
+  /// No description provided for @homeNewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'News'**
+  String get homeNewsTitle;
+
+  /// No description provided for @homeCarsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cars'**
+  String get homeCarsTitle;
 }
 
 class _AppLocalizationsDelegate

@@ -170,6 +170,135 @@ class NestedWidgetRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [NewsArchiveDisplay]
+class NewsArchiveDisplayRoute
+    extends PageRouteInfo<NewsArchiveDisplayRouteArgs> {
+  NewsArchiveDisplayRoute({
+    Key? key,
+    VoidCallback? onClose,
+    List<PageRouteInfo>? children,
+  }) : super(
+         NewsArchiveDisplayRoute.name,
+         args: NewsArchiveDisplayRouteArgs(key: key, onClose: onClose),
+         initialChildren: children,
+       );
+
+  static const String name = 'NewsArchiveDisplayRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<NewsArchiveDisplayRouteArgs>(
+        orElse: () => const NewsArchiveDisplayRouteArgs(),
+      );
+      return NewsArchiveDisplay(key: args.key, onClose: args.onClose);
+    },
+  );
+}
+
+class NewsArchiveDisplayRouteArgs {
+  const NewsArchiveDisplayRouteArgs({this.key, this.onClose});
+
+  final Key? key;
+
+  final VoidCallback? onClose;
+
+  @override
+  String toString() {
+    return 'NewsArchiveDisplayRouteArgs{key: $key, onClose: $onClose}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! NewsArchiveDisplayRouteArgs) return false;
+    return key == other.key && onClose == other.onClose;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ onClose.hashCode;
+}
+
+/// generated route for
+/// [NewsArticleDisplay]
+class NewsArticleDisplayRoute
+    extends PageRouteInfo<NewsArticleDisplayRouteArgs> {
+  NewsArticleDisplayRoute({
+    Key? key,
+    required Uri url,
+    String? initialTitle,
+    VoidCallback? onClose,
+    Future<bool> Function(Uri)? openExternal,
+    List<PageRouteInfo>? children,
+  }) : super(
+         NewsArticleDisplayRoute.name,
+         args: NewsArticleDisplayRouteArgs(
+           key: key,
+           url: url,
+           initialTitle: initialTitle,
+           onClose: onClose,
+           openExternal: openExternal,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'NewsArticleDisplayRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<NewsArticleDisplayRouteArgs>();
+      return NewsArticleDisplay(
+        key: args.key,
+        url: args.url,
+        initialTitle: args.initialTitle,
+        onClose: args.onClose,
+        openExternal: args.openExternal,
+      );
+    },
+  );
+}
+
+class NewsArticleDisplayRouteArgs {
+  const NewsArticleDisplayRouteArgs({
+    this.key,
+    required this.url,
+    this.initialTitle,
+    this.onClose,
+    this.openExternal,
+  });
+
+  final Key? key;
+
+  final Uri url;
+
+  final String? initialTitle;
+
+  final VoidCallback? onClose;
+
+  final Future<bool> Function(Uri)? openExternal;
+
+  @override
+  String toString() {
+    return 'NewsArticleDisplayRouteArgs{key: $key, url: $url, initialTitle: $initialTitle, onClose: $onClose, openExternal: $openExternal}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! NewsArticleDisplayRouteArgs) return false;
+    return key == other.key &&
+        url == other.url &&
+        initialTitle == other.initialTitle &&
+        onClose == other.onClose;
+  }
+
+  @override
+  int get hashCode =>
+      key.hashCode ^ url.hashCode ^ initialTitle.hashCode ^ onClose.hashCode;
+}
+
+/// generated route for
 /// [ProfilePage]
 class ProfilePageRoute extends PageRouteInfo<void> {
   const ProfilePageRoute({List<PageRouteInfo>? children})

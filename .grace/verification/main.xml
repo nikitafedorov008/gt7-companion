@@ -345,5 +345,17 @@
       <TestFiles><File>test/app_settings_service_test.dart</File></TestFiles>
       <Scenario kind="success">Automatic telemetry defaults on, persists across service restoration, and is exposed by the global Telemetry category and connection settings without dropping a live connection.</Scenario><TestFiles><File>test/app_settings_test.dart</File><File>test/apex_display_test.dart</File><File>test/brand_central_test.dart</File></TestFiles><Command>.fvm/flutter_sdk/bin/flutter test test/app_settings_test.dart test/apex_display_test.dart test/brand_central_test.dart</Command><Scenario kind="success">System fallback, ordered persistence and restoration, GT menu navigation, retained route/input, category tiles, RU/EN at 320-1920 and 1.5 scale, global source-language propagation.</Scenario><Scenario kind="failure">Invalid legacy preference falls back to System; failed source loads retain retry controls and stale responses cannot replace the current language.</Scenario></V-M-SETTINGS>
     <V-M-LOCALIZATION><TestFiles><File>test/app_settings_test.dart</File><File>test/telemetry_display_layout_test.dart</File><File>test/gt_auto_workshop_test.dart</File></TestFiles><Command>python3 tools/audit_localization.py</Command><Scenario kind="success">Matching RU/EN resource keys/placeholders, typed plurals, checked static UI labels, localized feature layouts and painter captions.</Scenario><Scenario kind="failure">Missing resources, empty translations, placeholder drift and unregistered owned labels fail the audit.</Scenario></V-M-LOCALIZATION>
+    <V-M-NEWS-READER>
+      <TestFiles><File>test/gt_news_test.dart</File><File>test/gt_news_article_test.dart</File><File>test/news_article_display_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/gt_news_test.dart test/gt_news_article_test.dart test/news_article_display_test.dart</Command>
+      <Scenario kind="success">Official ordinary and update articles preserve text, links, images, captions, galleries, tables and hero/body media; cached requests coalesce. Shell navigation returns home, RU/EN layouts fit 320–1920 widths at 1/1.5 scale, supported video is opt-in. All news opens a zero-based 20-item paginated archive with deduplication, retry, locale-race protection and return navigation.</Scenario>
+      <Scenario kind="failure">Unknown markup, network errors, unsafe links and unsupported embeds surface retry or explicit source actions without automatic external navigation.</Scenario>
+    </V-M-NEWS-READER>
+    <V-M-HOME-HEADINGS>
+      <TestFiles><File>test/home_section_heading_test.dart</File><File>test/gt_news_test.dart</File><File>test/daily_races_display_test.dart</File><File>test/news_article_display_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/home_section_heading_test.dart test/gt_news_test.dart test/daily_races_display_test.dart test/news_article_display_test.dart</Command>
+      <Scenario kind="success">News, Cars and Daily races remain centred with symmetric rules and header semantics across 320–1920 widths, RU/EN and 1/1.5 scaling. News utilities do not shift the heading; existing cards, archive and article navigation remain functional.</Scenario>
+      <Scenario kind="failure">Long headings wrap inside their content width without overflow or ellipsis at enlarged text sizes.</Scenario>
+    </V-M-HOME-HEADINGS>
   </VD-MAIN>
 </GraceVerificationDocument>

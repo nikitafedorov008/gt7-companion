@@ -1,3 +1,5 @@
+import '../widgets/news/news_article_display.dart';
+import '../widgets/news/news_archive_display.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 
@@ -45,6 +47,8 @@ class AppRouter extends RootStackRouter {
             ),
             AutoRoute(page: GTAutoDisplayRoute.page, path: 'gtauto'),
             AutoRoute(page: ApexDisplayRoute.page, path: 'apex'),
+            AutoRoute(page: NewsArticleDisplayRoute.page, path: 'news'),
+            AutoRoute(page: NewsArchiveDisplayRoute.page, path: 'all-news'),
           ],
         ),
         AutoRoute(page: WishlistPageRoute.page, path: 'wishlist'),

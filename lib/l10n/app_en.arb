@@ -830,5 +830,20 @@
   "myPageKmPerLitre": "km/L",
   "myPageRaceResults": "Race results",
   "myPageDetailedStats": "Detailed statistics",
-  "myPageDetailedStatsHint": "Gameplay, social and Sport statistics"
+  "myPageDetailedStatsHint": "Gameplay, social and Sport statistics",
+  "newsArticleError": "Could not load this article. Please try again.",
+  "newsOpenSource": "Open source website",
+  "newsMediaTitle": "Video or interactive content",
+  "newsMediaError": "The embedded player could not load. Retry or open the source.",
+  "newsMediaHint": "Start the embedded player to watch here.",
+  "newsMediaUnsupported": "This content requires opening its source.",
+  "newsPlayMedia": "Play here",
+  "newsImageError": "Image unavailable",
+  "newsEnlargeImage": "Enlarge image",
+  "newsSourceAttribution": "Source: gran-turismo.com",
+  "newsAll": "All news",
+  "newsLoadMore": "Older news",
+  "newsArchiveEnd": "You have reached the oldest news.",
+  "homeNewsTitle": "News",
+  "homeCarsTitle": "Cars"
 }

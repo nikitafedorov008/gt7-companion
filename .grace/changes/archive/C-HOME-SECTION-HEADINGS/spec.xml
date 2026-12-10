@@ -1,0 +1,9 @@
+<GraceChangeSpec graceVersion="4.0" status="applied"><C-HOME-SECTION-HEADINGS>
+<Summary>Apply the user's approved heading proposal to the home page: one centred GT7-style treatment for equal-level sections.</Summary>
+<Goals><Goal>News, Cars and Daily races share centred typography and thin subdued side rules.</Goal><Goal>News controls appear in a separate responsive utility row.</Goal></Goals>
+<Constraints><Constraint>Use theme tokens and shared widget; preserve branded destination headers, toolbar and page titles.</Constraint><Constraint>Use short localized home-only labels News and Cars without changing the article-reader title.</Constraint><Constraint>Allow enlarged and wrapped text on phones with equal side-rule widths and no overflow.</Constraint></Constraints>
+<NonGoals><NonGoal>No new news data behavior, dealer styling, toolbar changes or publishing.</NonGoal></NonGoals>
+<AcceptanceCriteria><Criterion>All three home headings use one shared component, equal visual hierarchy and consistent spacing.</Criterion><Criterion>RU/EN widths 320–1920 and text scale 1.5 fit; verify Mac and narrow screen.</Criterion></AcceptanceCriteria>
+<AffectedAreas><M-HOME-HEADINGS/><M-SHELL-HOME/><M-NEWS-READER/><M-WIDGET-DAILY/><M-LOCALIZATION/></AffectedAreas>
+<VerificationIntent><ExpectedCommand>Focused heading/news/daily tests, changed-file analysis and final GRACE lint.</ExpectedCommand></VerificationIntent>
+</C-HOME-SECTION-HEADINGS></GraceChangeSpec>

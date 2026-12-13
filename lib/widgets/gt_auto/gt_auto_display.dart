@@ -268,23 +268,41 @@ class _ServiceMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final columns = vertical || constraints.maxWidth < 360 ? 1 : 2;
+      final compact = constraints.maxWidth < 420;
+      final enlarged = MediaQuery.textScalerOf(context).scale(14) > 16;
+      final columns =
+          vertical || constraints.maxWidth < 316 || (compact && enlarged)
+          ? 1
+          : 2;
       final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final entry in _sections.entries)
-            SizedBox(
-              width: width,
-              child: _ServiceTile(
-                section: entry.key,
-                selected: selected == entry.key,
-                onTap: () => onSelect(entry.key),
-              ),
+      final tiles = [
+        for (final section in _sections.keys)
+          SizedBox(
+            width: width,
+            child: _ServiceTile(
+              section: section,
+              selected: selected == section,
+              compact: compact && columns == 2,
+              onTap: () => onSelect(section),
             ),
-        ],
-      );
+          ),
+      ];
+      if (compact && columns == 2) {
+        return Column(
+          spacing: 12,
+          children: [
+            for (var i = 0; i < tiles.length; i += 2)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: tiles.skip(i).take(2).toList(),
+                ),
+              ),
+          ],
+        );
+      }
+      return Wrap(spacing: 12, runSpacing: 12, children: tiles);
     },
   );
 }
@@ -293,10 +311,12 @@ class _ServiceTile extends StatelessWidget {
   const _ServiceTile({
     required this.section,
     required this.selected,
+    required this.compact,
     required this.onTap,
   });
   final _Section section;
   final bool selected;
+  final bool compact;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
@@ -314,39 +334,50 @@ class _ServiceTile extends StatelessWidget {
           key: ValueKey('gt-auto-section-${section.name}'),
           onTap: onTap,
           child: Ink(
-            padding: const EdgeInsets.all(16),
+            padding: compact
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: selected ? colors.secondary : colors.outlineVariant,
               ),
             ),
-            child: Row(
-              children: [
-                Icon(entry.$3, size: 24, color: foreground),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        context.tr(entry.$1),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: foreground,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: compact ? 52 : 0),
+              child: Row(
+                children: [
+                  Icon(entry.$3, size: compact ? 20 : 24, color: foreground),
+                  SizedBox(width: compact ? 8 : 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr(entry.$1),
+                          style:
+                              (compact
+                                      ? theme.textTheme.labelMedium
+                                      : theme.textTheme.titleSmall)
+                                  ?.copyWith(color: foreground),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.tr(entry.$2),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: foreground.withValues(alpha: .75),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.tr(entry.$2),
+                          style:
+                              (compact
+                                      ? theme.textTheme.labelSmall
+                                      : theme.textTheme.bodySmall)
+                                  ?.copyWith(
+                                    color: foreground.withValues(alpha: .75),
+                                  ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

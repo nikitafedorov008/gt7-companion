@@ -60,6 +60,29 @@ void main() {
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);
+            if (width == 390) {
+              final specs = tester.getTopLeft(
+                find.byKey(const ValueKey('gt-auto-section-specs')),
+              );
+              final swaps = tester.getTopLeft(
+                find.byKey(const ValueKey('gt-auto-section-swaps')),
+              );
+              if (scale == 1) {
+                expect(swaps.dy, specs.dy);
+                expect(swaps.dx, greaterThan(specs.dx));
+                expect(
+                  tester.getSize(
+                    find.byKey(const ValueKey('gt-auto-section-parts')),
+                  ),
+                  tester.getSize(
+                    find.byKey(const ValueKey('gt-auto-section-build')),
+                  ),
+                );
+              } else {
+                expect(swaps.dx, specs.dx);
+                expect(swaps.dy, greaterThan(specs.dy));
+              }
+            }
             for (final section in ['swaps', 'parts', 'build', 'specs']) {
               final button = find.byKey(ValueKey('gt-auto-section-$section'));
               await tester.ensureVisible(button);

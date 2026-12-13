@@ -275,6 +275,7 @@
     <M-MODEL-APEX>
       <Summary>(DATA_MODEL) Official Apex chapters, sections, article references and ordered reading blocks.</Summary>
       <Path>lib/models/apex/apex_content.dart</Path>
+      <Path>lib/models/apex/apex_illustration.dart</Path>
     </M-MODEL-APEX>
 
     <M-SERVICE-APEX>
@@ -283,10 +284,29 @@
       <M-MODEL-APEX />
     </M-SERVICE-APEX>
 
+    <M-APEX-INTERACTIVE-CATALOG>
+      <Summary>(FEATURE) Reviewed source figure identities and localized alternatives, normalized animated guides and independent qualitative Flutter vector diagrams.</Summary>
+      <Path>lib/models/apex/catalog/figure_registry.dart</Path>
+      <Path>lib/models/apex/catalog/figure_geometry.dart</Path>
+      <Path>lib/models/apex/catalog/figure_motion.dart</Path>
+      <Path>lib/models/apex/catalog/figure_study.dart</Path>
+      <Path>lib/models/apex/catalog/figure_study_entries.dart</Path>
+      <Path>lib/models/apex/catalog/figure_entries.dart</Path>
+      <Path>lib/widgets/apex/catalog/figure_painter.dart</Path>
+      <Path>lib/widgets/apex/catalog/figure_detail.dart</Path>
+      <Path>lib/widgets/apex/catalog/figure_context.dart</Path>
+      <Path>lib/widgets/apex/catalog/figure_assemblies.dart</Path>
+      <Path>lib/widgets/apex/catalog/figure_powertrain.dart</Path>
+      <Path>lib/widgets/apex/catalog/figure_study_painter.dart</Path>
+      <M-MODEL-APEX />
+    </M-APEX-INTERACTIVE-CATALOG>
+
     <M-WIDGET-APEX>
-      <Summary>(UI_COMPONENT) Official-style light magazine reader with isolated palette inside the shared HomeShell navigation stack, page-level close action, cover-first introduction, pale chapter tiles, adaptive contents rail/drawer, illustrations, source attribution, retry and adjacent-article navigation.</Summary>
+      <Summary>(UI_COMPONENT) Official-style light magazine reader with isolated palette inside the shared HomeShell navigation stack, page-level close action, cover-first introduction, pale chapter tiles, adaptive contents rail/drawer, original illustrations plus animated technical illustrations with local controls, visibility-aware playback and zoomable originals in the same frame, source attribution, retry and adjacent-article navigation.</Summary>
       <Path>lib/widgets/apex/apex_display.dart</Path>
       <Path>lib/widgets/apex/apex_theme.dart</Path>
+      <Path>lib/widgets/apex/apex_illustration.dart</Path>
+      <M-APEX-INTERACTIVE-CATALOG />
       <M-SERVICE-APEX />
       <M-MODEL-APEX />
     </M-WIDGET-APEX>

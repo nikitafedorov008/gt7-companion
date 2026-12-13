@@ -1,0 +1,32 @@
+<GraceChangeSpec graceVersion="4.0" status="approved">
+  <C-APEX-INTERACTIVE-ILLUSTRATIONS>
+    <Summary>Replace four known wheel-alignment illustrations in Beyond the Apex with interactive vector diagrams while keeping the original images available in the reader.</Summary>
+    <Goals>
+      <Goal>Make toe, camber, caster and steering-axis inclination understandable through adjustable geometric diagrams in the wheel-alignment article.</Goal>
+      <Goal>Provide an in-app original-image viewer for each replaced illustration.</Goal>
+      <Goal>Animate each diagram with play/pause, manual angle adjustment and reset; respect reduced-motion preferences.</Goal>
+    </Goals>
+    <Constraints>
+      <Constraint>Preserve the light magazine appearance, article text, captions, ordering, navigation and source-language behavior.</Constraint>
+      <Constraint>Match illustrations by exact article path and verified source image identity. Unknown illustrations keep the existing image presentation.</Constraint>
+      <Constraint>Use scalable Flutter vector drawing with local interaction state; repaint only the active diagram during playback; stop ticking while paused, offscreen, behind the original-image viewer or in the background.</Constraint>
+      <Constraint>Present educational geometry rather than simulated handling predictions. Clearly indicate exaggerated angles.</Constraint>
+      <Constraint>Support keyboard and touch controls, accessible descriptions, 320px width and text scale 1.5.</Constraint>
+    </Constraints>
+    <NonGoals>
+      <NonGoal>No automatic conversion of every article, physics simulation, telemetry integration, global theme change, commit or push.</NonGoal>
+    </NonGoals>
+    <AcceptanceCriteria>
+      <Criterion>The four illustrations in /review_mechanism/suspensions/03 display interactive toe, camber, caster and steering-axis inclination diagrams with animated playback, pause, manual angle adjustment and reset.</Criterion>
+      <Criterion>Positive, negative and zero angles use verified geometric conventions and explanatory labels.</Criterion>
+      <Criterion>The original-image action switches to the zoomable original within the same illustration frame, without a popup; switching back retains article position and diagram state.</Criterion>
+      <Criterion>Other article images remain readable and unchanged, including when a source image no longer matches the registry.</Criterion>
+      <Criterion>RU and EN controls, narrow layouts and enlarged text work without overflow; Mac and visible iPhone checks confirm the result.</Criterion>
+    </AcceptanceCriteria>
+    <AffectedAreas><M-MODEL-APEX /><M-WIDGET-APEX /></AffectedAreas>
+    <VerificationIntent>
+      <ExpectedCommand>Focused mapping and geometry tests, widget interaction and responsive tests, changed-file analysis and GRACE validation.</ExpectedCommand>
+      <ExpectedEvidence>Mac and narrow iPhone reader inspection covering all four diagrams, original-image open/close, reset and unchanged image fallback.</ExpectedEvidence>
+    </VerificationIntent>
+  </C-APEX-INTERACTIVE-ILLUSTRATIONS>
+</GraceChangeSpec>

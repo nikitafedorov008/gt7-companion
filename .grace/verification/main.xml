@@ -319,9 +319,11 @@
     </V-M-WIDGET-SERVICE-MENU>
 
     <V-M-MODEL-APEX>
-      <TestFiles><File>test/apex_service_test.dart</File></TestFiles>
-      <Command>.fvm/flutter_sdk/bin/flutter test test/apex_service_test.dart</Command>
+      <TestFiles><File>test/apex_service_test.dart</File><File>test/apex_illustration_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/apex_service_test.dart test/apex_illustration_test.dart</Command>
       <Scenario kind="success">Official fixtures map five chapters and 93 articles with ordered text, captions and resolved original illustrations.</Scenario>
+
+      <Scenario kind="success">Four exact official alignment image identities select animated vector diagrams. Pause, manual angles, reset, inline original switching, retained scroll/frame size, reduced motion, background and offscreen/TickerMode suspension are covered by focused tests; Mac and visible 390px iPhone inspected with actual article and original images.</Scenario>
     </V-M-MODEL-APEX>
 
     <V-M-SERVICE-APEX>
@@ -330,11 +332,27 @@
       <Scenario kind="success">Official API loading, cache and explicit refresh work; network or invalid markup errors are recoverable; timeout, disposal, unsafe paths and stale responses are handled.</Scenario>
     </V-M-SERVICE-APEX>
 
+    <V-M-APEX-INTERACTIVE-CATALOG>
+      <TestFiles>
+        <File>test/apex_catalog_coverage_test.dart</File>
+        <File>test/apex_catalog_dynamics_test.dart</File>
+        <File>test/apex_catalog_geometry_test.dart</File>
+        <File>test/apex_catalog_study_test.dart</File>
+        <File>test/apex_catalog_mechanics_test.dart</File>
+        <File>test/apex_catalog_remaining_test.dart</File>
+      </TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/apex_catalog_coverage_test.dart test/apex_catalog_dynamics_test.dart test/apex_catalog_geometry_test.dart test/apex_catalog_study_test.dart test/apex_catalog_mechanics_test.dart test/apex_catalog_remaining_test.dart</Command>
+      <Scenario kind="success">Every inventoried placement has a reviewed disposition; exact official identities route to localized figures and unknown ones retain the reader fallback.</Scenario>
+      <Scenario kind="success">Each figure family paints a moving guide and companion at desktop and mobile widths; paused progression and frame size persist when switching views.</Scenario>
+    </V-M-APEX-INTERACTIVE-CATALOG>
+
     <V-M-WIDGET-APEX>
       <Scenario kind="success">Official cover leads the locally light reader while the parent app remains dark; black header, pale chapter surfaces, responsive contents and 320–1920 enlarged-text navigation are verified by widget tests and native Mac/iPhone screenshots.</Scenario>
-      <TestFiles><File>test/apex_display_test.dart</File></TestFiles>
-      <Command>.fvm/flutter_sdk/bin/flutter test test/apex_display_test.dart</Command>
+      <TestFiles><File>test/apex_display_test.dart</File><File>test/apex_illustration_test.dart</File></TestFiles>
+      <Command>.fvm/flutter_sdk/bin/flutter test test/apex_display_test.dart test/apex_illustration_test.dart</Command>
       <Scenario kind="success">Reader fits 320-1920 px and increased text scale, opens the drawer on narrow widths, selects real chapter entries, retries failures, and supports generated route, back and adjacent article navigation.</Scenario>
+
+      <Scenario kind="success">Four exact official alignment image identities select animated vector diagrams. Pause, manual angles, reset, inline original switching, retained scroll/frame size, reduced motion, background and offscreen/TickerMode suspension are covered by focused tests; Mac and visible 390px iPhone inspected with actual article and original images.</Scenario>
     </V-M-WIDGET-APEX>
 
     <V-M-MODEL-BRAND-CENTRAL><TestFiles><File>test/brand_central_test.dart</File></TestFiles><Command>.fvm/flutter_sdk/bin/flutter test test/brand_central_test.dart</Command><Scenario kind="success">Official metadata coverage, safe gallery resolution and cache, localized units, stale responses, real controls, region-to-country-to-brand navigation, responsive widths 320 to 1920, separately selected portrait assets and reduced-motion lifecycle.</Scenario></V-M-MODEL-BRAND-CENTRAL>

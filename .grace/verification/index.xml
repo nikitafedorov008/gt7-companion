@@ -43,6 +43,7 @@
         <V-M-MODEL-APEX />
         <V-M-SERVICE-APEX />
         <V-M-WIDGET-APEX />
+        <V-M-APEX-INTERACTIVE-CATALOG />
         <V-M-FEATURE-PROFILE />
         <V-M-SERVICE-GTPLUS />
         <V-M-SERVICE-GT-AUTO-PARTS />

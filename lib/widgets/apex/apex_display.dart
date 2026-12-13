@@ -13,6 +13,9 @@ import 'dart:async';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'apex_theme.dart';
+import 'apex_illustration.dart';
+import '../../models/apex/apex_illustration.dart';
+import '../../models/apex/catalog/figure_registry.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/apex/apex_content.dart';
@@ -496,7 +499,10 @@ class _ArticleView extends StatelessWidget {
               textDirection: service.language.isRtl
                   ? TextDirection.rtl
                   : TextDirection.ltr,
-              child: _ArticleBlock(block: blocks[i - 1]),
+              child: _ArticleBlock(
+                block: blocks[i - 1],
+                articlePath: service.article!.reference.path,
+              ),
             );
           },
         ),
@@ -506,12 +512,33 @@ class _ArticleView extends StatelessWidget {
 }
 
 class _ArticleBlock extends StatelessWidget {
-  const _ArticleBlock({required this.block});
+  const _ArticleBlock({required this.block, required this.articlePath});
   final ApexBlock block;
+  final String articlePath;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (block.kind == ApexBlockKind.image) {
+      final diagram = ApexIllustration.match(articlePath, block.imageUrl);
+      if (diagram != null) {
+        final service = context.read<ApexService>();
+        return ApexIllustrationView(
+          key: ValueKey('$articlePath-${diagram.name}'),
+          diagram: diagram,
+          original: block.imageUrl!,
+          label: (ru, en) => context.tr(service.label(ru, en)),
+        );
+      }
+      final figure = ApexCatalogFigure.match(articlePath, block.imageUrl);
+      if (figure != null) {
+        final service = context.read<ApexService>();
+        return ApexIllustrationView.catalog(
+          key: ValueKey('$articlePath-${figure.imageId}'),
+          figure: figure,
+          original: block.imageUrl!,
+          label: (ru, en) => context.tr(service.label(ru, en)),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Image.network(

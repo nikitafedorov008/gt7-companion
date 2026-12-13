@@ -1,0 +1,68 @@
+<GraceChangePlan graceVersion="4.0" status="approved">
+  <C-APEX-INTERACTIVE-CATALOG>
+    <IntentSummary>Review the 358 inventoried placements across 93 articles, implement all figures whose concepts benefit from interaction, and verify coverage and live rendering.</IntentSummary>
+    <BaselineAssertions>
+      <MustExist>
+        <Value>.grace/changes/active/C-APEX-INTERACTIVE-CATALOG/catalog.tsv</Value>
+        <Value>lib/models/apex/apex_illustration.dart</Value>
+        <Value>lib/widgets/apex/apex_illustration.dart</Value>
+        <Value>lib/widgets/apex/apex_display.dart</Value>
+        <Value>test/apex_illustration_test.dart</Value>
+      </MustExist>
+    </BaselineAssertions>
+    <TargetAssertions>
+      <MustExist>
+        <Value>.grace/changes/active/C-APEX-INTERACTIVE-CATALOG/catalog-review.tsv</Value>
+        <Value>lib/models/apex/catalog/figure_registry.dart</Value>
+        <Value>test/apex_catalog_coverage_test.dart</Value>
+      </MustExist>
+      <MustVerify><Module>M-APEX-INTERACTIVE-CATALOG</Module></MustVerify>
+    </TargetAssertions>
+    <DurableScope>
+      <GraphAnchors><M-APEX-INTERACTIVE-CATALOG/><M-WIDGET-APEX/></GraphAnchors>
+      <VerificationAnchors><V-M-APEX-INTERACTIVE-CATALOG/><V-M-WIDGET-APEX/></VerificationAnchors>
+    </DurableScope>
+    <ObservedWriteScope>
+      <File>.grace/changes/active/C-APEX-INTERACTIVE-CATALOG/catalog-review.tsv</File>
+      <File>lib/widgets/apex/apex_display.dart</File>
+      <File>lib/widgets/apex/apex_illustration.dart</File>
+      <Glob>lib/models/apex/catalog/**</Glob>
+      <Glob>lib/widgets/apex/catalog/**</Glob>
+      <Glob>lib/l10n/**</Glob>
+      <Glob>test/apex_catalog*_test.dart</Glob>
+      <File>test/apex_illustration_test.dart</File>
+    </ObservedWriteScope>
+    <ImplementationPlan>
+      <T-001>
+        <Title>Review figure context, record classification and check language variants</Title><DependsOn></DependsOn>
+        <AcceptanceCriteria><Criterion>Every placement has a reviewed disposition and rationale. For interactive placements record exact source identity, purpose, parameter, units, anchors and intended motion. Resolve source and locale mismatches without guessing.</Criterion></AcceptanceCriteria>
+        <Verification><Command>Validate the reviewed TSV against catalog.tsv by article path, placement and URI. Confirm there are no undecided or duplicate keys.</Command></Verification>
+      </T-001>
+      <T-002>
+        <Title>Reuse the working illustration frame and integrate the registry</Title><DependsOn>T-001</DependsOn>
+        <AcceptanceCriteria><Criterion>One shared frame supports original and companion views with shared controls, local animation state, reduced motion, offscreen suspension and a reachable companion when the original fails. Preserve the existing four alignment diagrams and fallback for unmatched images.</Criterion></AcceptanceCriteria>
+        <Verification><Command>.fvm/flutter_sdk/bin/flutter test test/apex_illustration_test.dart test/apex_display_test.dart</Command></Verification>
+      </T-002>
+      <T-003>
+        <Title>Implement mechanics, engine, transmission, brakes and suspension</Title><DependsOn>T-001, T-002</DependsOn>
+        <AcceptanceCriteria><Criterion>Every interactive placement in these families has physically consistent axes, phase, signs and units, with stops and illustrative scales where applicable.</Criterion></AcceptanceCriteria>
+        <Verification><Command>.fvm/flutter_sdk/bin/flutter test test/apex_catalog_mechanics_test.dart</Command></Verification>
+      </T-003>
+      <T-004>
+        <Title>Implement dynamics, vibration, thermal cycles and airflow families</Title><DependsOn>T-001, T-002</DependsOn>
+        <AcceptanceCriteria><Criterion>Show the relationships specified by the source. Qualitative overlays use documented illustrative ranges and never imply a quantitative result without source data.</Criterion></AcceptanceCriteria>
+        <Verification><Command>.fvm/flutter_sdk/bin/flutter test test/apex_catalog_dynamics_test.dart</Command></Verification>
+      </T-004>
+      <T-005>
+        <Title>Implement the remaining applicable tuning, driving and optics figures</Title><DependsOn>T-001, T-002</DependsOn>
+        <AcceptanceCriteria><Criterion>Every remaining entry classified interactive has its controls and reviewed source anchors. Duplicate concepts share behavior only where geometry and semantics actually match.</Criterion></AcceptanceCriteria>
+        <Verification><Command>.fvm/flutter_sdk/bin/flutter test test/apex_catalog_remaining_test.dart</Command></Verification>
+      </T-005>
+      <T-006>
+        <Title>Check catalog parity and show the result in both native layouts</Title><DependsOn>T-003, T-004, T-005</DependsOn>
+        <AcceptanceCriteria><Criterion>Every approved interactive placement resolves to an implemented entry. Every static exclusion has a reason. Mac and visible iPhone show representative figures in each family, both modes and narrow reader interaction. Record exceptions and fresh verification evidence.</Criterion></AcceptanceCriteria>
+        <Verification><Command>.fvm/flutter_sdk/bin/flutter test test/apex_catalog_coverage_test.dart test/apex_service_test.dart test/apex_language_test.dart</Command><Command>.fvm/flutter_sdk/bin/dart analyze lib/models/apex lib/widgets/apex</Command></Verification>
+      </T-006>
+    </ImplementationPlan>
+  </C-APEX-INTERACTIVE-CATALOG>
+</GraceChangePlan>

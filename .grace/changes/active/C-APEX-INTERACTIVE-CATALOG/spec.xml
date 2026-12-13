@@ -1,0 +1,29 @@
+<GraceChangeSpec graceVersion="4.0" status="approved">
+  <C-APEX-INTERACTIVE-CATALOG>
+    <Summary>Extend illustrated Beyond the Apex articles with synchronized guides over original technical figures and independently drawn interactive explanations in the same frame.</Summary>
+    <Goals>
+      <Goal>Inventory all published Apex articles and cover every figure whose subject benefits from a meaningful interactive explanation.</Goal>
+      <Goal>Provide a common frame for the source illustration with animated guides and the companion diagram, with shared state and controls.</Goal>
+    </Goals>
+    <Constraints>
+      <Constraint>Retain official images as-is. Draw guides as independent overlays and build visually distinct companion diagrams. Preserve attribution, image order and captions.</Constraint>
+      <Constraint>Identify supported figures by exact article and official image identity. Unrecognized images and static illustrative content keep the existing reader presentation.</Constraint>
+      <Constraint>Define controls, directions, ranges, units and limits per physical concept. Mark qualitative diagrams and illustrative scaling where appropriate.</Constraint>
+      <Constraint>Keep interaction local to each figure, suspend animation when hidden and respect reduced motion. Preserve angle or parameter and pause state when switching modes.</Constraint>
+    </Constraints>
+    <NonGoals>
+      <NonGoal>Decorative animation of photos, covers, static parts catalogs or unchanged reference tables, and simulated vehicle performance without a documented model.</NonGoal>
+    </NonGoals>
+    <AcceptanceCriteria>
+      <Criterion>Every published article and original image placement has an inventory entry. Every placement is explicitly classified as interactive, static with rationale, or unavailable at source.</Criterion>
+      <Criterion>Every figure classified interactive is implemented and reviewed against its original context. Controls drive a meaningful change and all configured overlays align to the original at phone and desktop widths.</Criterion>
+      <Criterion>Unknown source images retain the existing display. Mode switching preserves frame size and state. Original load errors preserve access to the independent diagram.</Criterion>
+      <Criterion>RU and EN labels work, all animation stops when offscreen or in background, and Mac and visible iPhone checks exercise each family.</Criterion>
+    </AcceptanceCriteria>
+    <AffectedAreas><M-MODEL-APEX/><M-WIDGET-APEX/></AffectedAreas>
+    <VerificationIntent>
+      <ExpectedCommand>Coverage parity between the reviewed inventory and registry, geometry and units tests per interactive family, reader regressions, analyzer and GRACE final checks.</ExpectedCommand>
+      <ExpectedEvidence>Reviewed list of figure placements with coverage and reason for each static exclusion, plus Mac and narrow iPhone evidence for all interaction families.</ExpectedEvidence>
+    </VerificationIntent>
+  </C-APEX-INTERACTIVE-CATALOG>
+</GraceChangeSpec>
